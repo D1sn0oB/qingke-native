@@ -10,9 +10,9 @@ function chalkWriter(mat){let last='',lastClock=null,want=-1;const c=mat.map.ima
   if(sec===lastClock)return;lastClock=sec;g.drawImage(base,0,0);
   if(sec>=0){
    const n=Math.max(0,Math.floor(sec)),t=String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
-   g.fillStyle='#fff6d0a6';g.fillRect(84,340,412,3);
-   g.textAlign='left';g.font='500 34px "Kaiti SC","STKaiti","Songti SC",serif';g.fillStyle='#d7ecdf';g.fillText('距下课',84,392);
-   g.font='600 84px "DIN Alternate","Helvetica Neue",sans-serif';g.fillStyle='#ffe7a8';g.fillText(t,200,400);
+   g.fillStyle='#fff6d0a6';g.fillRect(84,330,412,3);
+   g.textAlign='left';g.font='500 32px "Kaiti SC","STKaiti","Songti SC",serif';g.fillStyle='#d7ecdf';g.fillText('距下课',84,420);
+   g.font='600 78px "DIN Alternate","Helvetica Neue",sans-serif';g.fillStyle='#ffe7a8';g.fillText(t,196,432);
   }
   mat.map.needsUpdate=true;
  }
