@@ -42,7 +42,9 @@ final class AppModel: NSObject, ObservableObject, WKScriptMessageHandler, WKScri
                 json = String(decoding: data, as: UTF8.self)
             } catch { json = "{}" }
         }
-        web.evaluateJavaScript("window.qkNative?.command(\(command), \(json));", completionHandler: nil)
+        // 命令名必须以 JS 字符串形式传入，否则会被当成未定义变量
+        let quoted = "'" + command.replacingOccurrences(of: "'", with: "\\'") + "'"
+        web.evaluateJavaScript("window.qkNative?.command(\(quoted), \(json));", completionHandler: nil)
     }
 
     func start() { send("start") }
@@ -99,8 +101,16 @@ final class AppModel: NSObject, ObservableObject, WKScriptMessageHandler, WKScri
         if let v = dict["date"] as? String { s.date = v }
         if let v = dict["dialogOpen"] as? Bool { s.dialogOpen = v }
         if let v = dict["dialogClass"] as? String { s.dialogClass = v }
-        state = s
-        webReady = true
+        if !isSame(s, state) { state = s }
+        if !webReady { webReady = true }
+    }
+
+    private func isSame(_ a: NativeState, _ b: NativeState) -> Bool {
+        a.name == b.name && a.minutes == b.minutes && a.running == b.running &&
+        a.paused == b.paused && a.lock == b.lock && a.seat == b.seat &&
+        a.seatName == b.seatName && a.remainingSec == b.remainingSec &&
+        a.scene == b.scene && a.date == b.date && a.dialogOpen == b.dialogOpen &&
+        a.dialogClass == b.dialogClass
     }
 
     // MARK: - AI teacher bridge
