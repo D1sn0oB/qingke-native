@@ -9,8 +9,8 @@ struct ClassroomWebView: UIViewRepresentable {
         let content = configuration.userContentController
 
         // 注册两个桥接名：qk 接收状态；teacher 处理 AI 请求
-        content.add(model, contentWorld: .page, name: "qk")
-        content.add(model, contentWorld: .page, name: "teacher")
+        content.addScriptMessageHandler(model, contentWorld: .page, name: "qk")
+        content.addScriptMessageHandler(model, contentWorld: .page, name: "teacher")
 
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
 
