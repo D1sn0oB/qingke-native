@@ -22,6 +22,8 @@ final class AppModel: NSObject, ObservableObject, WKScriptMessageHandlerWithRepl
 
     @Published var state = NativeState()
     @Published var webReady = false
+    @Published var webError = ""
+    @Published var webReloadCount = 0
 
     weak var web: WKWebView?
 
@@ -57,6 +59,12 @@ final class AppModel: NSObject, ObservableObject, WKScriptMessageHandlerWithRepl
     func openTutorSettings() { send("tutorSettings") }
     func openRecords() { send("records") }
     func openShield() { send("shield") }
+
+    func reloadWeb() {
+        webError = ""
+        web?.reload()
+        webReloadCount += 1
+    }
 
     // MARK: - WKScriptMessageHandler
 

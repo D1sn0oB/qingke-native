@@ -8,7 +8,7 @@ struct ClassroomWebView: UIViewRepresentable {
         let configuration = WKWebViewConfiguration()
         let content = configuration.userContentController
 
-        // 注册两个桥接名：qk 接收状态；teacher 处理 AI 请求
+        // 两个桥接：qk 收状态；teacher 处理 AI 请求
         content.addScriptMessageHandler(model, contentWorld: .page, name: "qk")
         content.addScriptMessageHandler(model, contentWorld: .page, name: "teacher")
 
@@ -18,12 +18,10 @@ struct ClassroomWebView: UIViewRepresentable {
         web.navigationDelegate = context.coordinator
         web.allowsBackForwardNavigationGestures = false
         web.scrollView.isScrollEnabled = false
-        web.isOpaque = false
-        web.backgroundColor = .clear
-        web.scrollView.backgroundColor = .clear
-        web.scrollView.contentInsetAdjustmentBehavior = .never
-        web.scrollView.automaticallyAdjustsScrollIndicatorInsets = false
-
+        // 不透明白底；用深色底，避免加载中看到白屏
+        web.isOpaque = true
+        web.backgroundColor = UIColor(red: 0.11, green: 0.14, blue: 0.15, alpha: 1)
+        web.scrollView.backgroundColor = web.backgroundColor
 
         context.coordinator.model = model
         context.coordinator.web = web
@@ -32,6 +30,7 @@ struct ClassroomWebView: UIViewRepresentable {
         if let page = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "Web") {
             web.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
         } else {
+            model.webError = "缺少 Web/index.html 资源"
             web.loadHTMLString("<html><body style='background:#1d2427;color:#fff'>缺少 Web/index.html 资源目录。</body></html>", baseURL: nil)
         }
         return web
@@ -46,13 +45,21 @@ struct ClassroomWebView: UIViewRepresentable {
         var web: WKWebView?
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-            // 加载完成后请求一次状态
             DispatchQueue.main.async { [weak self] in
                 self?.model?.send("__ping")
             }
         }
 
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+            model?.webError = "载入页面失败：\(error.localizedDescription)"
+        }
+
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            model?.webError = "无法载入：\(error.localizedDescription)"
+        }
+
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            model?.webError = "渲染进程被系统中断，正在重试…"
             webView.reload()
         }
     }

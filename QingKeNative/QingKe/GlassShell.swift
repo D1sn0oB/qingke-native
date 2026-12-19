@@ -9,13 +9,18 @@ struct GlassShell: View {
             ClassroomWebView(model: model)
                 .ignoresSafeArea()
 
+            if !model.webReady {
+                LaunchOverlay()
+                    .transition(.opacity)
+            }
+
             VStack {
-                if !model.state.dialogOpen {
+                if model.webReady && !model.state.dialogOpen {
                     TopBar()
                         .padding(.top, 10)
                 }
                 Spacer()
-                if !model.state.dialogOpen {
+                if model.webReady && !model.state.dialogOpen {
                     if model.state.running {
                         RunningControls()
                     } else {
@@ -28,11 +33,59 @@ struct GlassShell: View {
         }
         .animation(.spring(duration: 0.34), value: model.state.dialogOpen)
         .animation(.spring(duration: 0.34), value: model.state.running)
+        .animation(.easeIn(duration: 0.2), value: model.webReady)
         .onChange(of: model.state.minutes) { _, minutes in
             selectedTimeIndex = [25, 40, 45, 60].firstIndex(of: minutes) ?? 4
         }
     }
 }
+
+// MARK: - 启动 / 载入层
+
+private struct LaunchOverlay: View {
+    @EnvironmentObject private var model: AppModel
+
+    var body: some View {
+        ZStack {
+            // 深色底遮住白屏，避免误以为卡死
+            Rectangle().fill(Color(red: 0.11, green: 0.14, blue: 0.15))
+                .ignoresSafeArea()
+
+            VStack(spacing: 18) {
+                if model.webError.isEmpty {
+                    ProgressView()
+                        .progressViewStyle(.circular)
+                        .controlSize(.large)
+                        .tint(.white)
+                    Text("正在载入课堂…")
+                        .font(.title3)
+                        .foregroundStyle(.white.opacity(0.85))
+                    Text("首次载入会同步离线词典，约需十几秒。")
+                        .font(.footnote)
+                        .foregroundStyle(.white.opacity(0.4))
+                } else {
+                    Image(systemName: "exclamationmark.triangle")
+                        .font(.system(size: 40))
+                        .foregroundStyle(.yellow)
+                    Text("课堂没载进来").font(.title3).foregroundStyle(.white)
+                    Text(model.webError)
+                        .font(.footnote)
+                        .foregroundStyle(.white.opacity(0.6))
+                        .multilineTextAlignment(.center)
+                    Button {
+                        model.reloadWeb()
+                    } label: {
+                        Label("重新载入", systemImage: "arrow.clockwise")
+                            .padding(.vertical, 8).padding(.horizontal, 18)
+                    }
+                    .buttonStyle(.glass)
+                }
+            }
+            .padding(.horizontal, 40)
+        }
+    }
+}
+
 
 // MARK: - Top bar
 
