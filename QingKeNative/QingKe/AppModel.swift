@@ -3,7 +3,7 @@ import Security
 import WebKit
 
 @MainActor
-final class AppModel: NSObject, ObservableObject, WKScriptMessageHandler {
+final class AppModel: NSObject, ObservableObject, WKScriptMessageHandlerWithReply {
 
     struct NativeState {
         var name = "自习课"
@@ -60,11 +60,14 @@ final class AppModel: NSObject, ObservableObject, WKScriptMessageHandler {
 
     // MARK: - WKScriptMessageHandler
 
-    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage, replyHandler: @escaping (Any?, String?) -> Void) {
         if message.name == "qk" {
             handleStateMessage(message)
+            replyHandler("ok", nil)
         } else if message.name == "teacher" {
-            handleTeacherMessage(message)
+            handleTeacherMessage(message, replyHandler: replyHandler)
+        } else {
+            replyHandler(nil, "未知的桥接通道")
         }
     }
 
@@ -96,11 +99,11 @@ final class AppModel: NSObject, ObservableObject, WKScriptMessageHandler {
     private var volatileKey: String?
     private var volatileURL: String?
 
-    private func handleTeacherMessage(_ message: WKScriptMessage) {
+    private func handleTeacherMessage(_ message: WKScriptMessage, replyHandler: @escaping (Any?, String?) -> Void) {
         guard let data = message.body as? [String: Any],
               let action = data["action"] as? String else { return }
 
-        func resolve(_ value: Any?, _ error: String? = nil) { message.replyHandler?(value, error) }
+        func resolve(_ value: Any?, _ error: String? = nil) { replyHandler(value, error) }
         func resolve(_ code: Int, _ body: String? = nil) {
             var dict: [String: Any] = [ "status": code ]
             if let body, !body.isEmpty { dict["text"] = body }
@@ -172,14 +175,14 @@ final class AppModel: NSObject, ObservableObject, WKScriptMessageHandler {
                     self.activeTeacherTask = nil
                     guard let http = response as? HTTPURLResponse else {
                         let text = (error as? URLError)?.code == .cancelled ? "已停止" : "无法连接模型列表服务"
-                        message.replyHandler?(nil, text)
+                        replyHandler(nil, text)
                         return
                     }
                     let code = http.statusCode
                     let body = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
                     var dict: [String: Any] = [ "status": code ]
                     if !body.isEmpty { dict["text"] = body }
-                    message.replyHandler?(dict, nil)
+                    replyHandler(dict, nil)
                 }
             }
             activeTeacherTask?.resume()
@@ -221,14 +224,14 @@ final class AppModel: NSObject, ObservableObject, WKScriptMessageHandler {
                     self.activeTeacherTask = nil
                     guard let http = response as? HTTPURLResponse else {
                         let text = (error as? URLError)?.code == .cancelled ? "已停止" : "无法连接服务"
-                        message.replyHandler?(nil, text)
+                        replyHandler(nil, text)
                         return
                     }
                     let code = http.statusCode
                     let body = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
                     var dict: [String: Any] = [ "status": code ]
                     if !body.isEmpty { dict["text"] = body }
-                    message.replyHandler?(dict, nil)
+                    replyHandler(dict, nil)
                 }
             }
             activeTeacherTask?.resume()
