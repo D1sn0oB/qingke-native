@@ -63,6 +63,8 @@ final class AppModel: NSObject, ObservableObject, WKScriptMessageHandler, WKScri
     func openTutorSettings() { send("tutorSettings") }
     func openRecords() { send("records") }
     func openShield() { send("shield") }
+    func openMusic() { send("music") }
+    func openEnvironment() { send("environment") }
 
     /// 任何触摸都会唤醒课中控件并重新计时
     func touch() {

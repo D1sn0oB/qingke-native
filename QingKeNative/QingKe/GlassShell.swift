@@ -79,16 +79,46 @@ private struct LaunchOverlay: View {
 // MARK: - 课前：顶栏 + 中央控件
 
 private struct PreClassOverlay: View {
+    @EnvironmentObject private var model: AppModel
+
     var body: some View {
-        VStack(spacing: 0) {
-            TopBar()
-                .padding(.top, 12)
-                .padding(.horizontal, 22)
-            Spacer()
-            PreClassControls()
-                .padding(.horizontal, 20)
-                .padding(.bottom, 20)
+        ZStack {
+            VStack(spacing: 0) {
+                TopBar()
+                    .padding(.top, 12)
+                    .padding(.horizontal, 22)
+                Spacer()
+                PreClassControls()
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 20)
+            }
+
+            // 课前右下角：音乐 / 环境 两个圆形玻璃按钮
+            VStack {
+                Spacer()
+                HStack(spacing: 14) {
+                    Spacer()
+                    roundButton("music.note", label: "音乐") { model.openMusic() }
+                    roundButton("sun.max", label: "环境") { model.openEnvironment() }
+                }
+                .padding(.trailing, 24)
+                .padding(.bottom, 22)
+            }
         }
+    }
+
+    private func roundButton(_ system: String, label: String, action: @escaping () -> Void) -> some View {
+        Button {
+            model.touch()
+            action()
+        } label: {
+            Image(systemName: system)
+                .font(.system(size: 21, weight: .medium))
+                .frame(width: 54, height: 54)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.glass)
+        .accessibilityLabel(label)
     }
 }
 
