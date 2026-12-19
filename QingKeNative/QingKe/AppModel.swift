@@ -3,7 +3,7 @@ import Security
 import WebKit
 
 @MainActor
-final class AppModel: NSObject, ObservableObject, WKScriptMessageHandlerWithReply {
+final class AppModel: NSObject, ObservableObject, WKScriptMessageHandler, WKScriptMessageHandlerWithReply {
 
     struct NativeState {
         var name = "自习课"
@@ -68,14 +68,16 @@ final class AppModel: NSObject, ObservableObject, WKScriptMessageHandlerWithRepl
 
     // MARK: - WKScriptMessageHandler
 
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == "qk" else { return }
+        handleStateMessage(message)
+    }
+
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage, replyHandler: @escaping (Any?, String?) -> Void) {
-        if message.name == "qk" {
-            handleStateMessage(message)
-            replyHandler("ok", nil)
-        } else if message.name == "teacher" {
+        if message.name == "teacher" {
             handleTeacherMessage(message, replyHandler: replyHandler)
         } else {
-            replyHandler(nil, "未知的桥接通道")
+            replyHandler(nil, "未知的回复通道")
         }
     }
 

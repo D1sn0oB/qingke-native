@@ -8,8 +8,8 @@ struct ClassroomWebView: UIViewRepresentable {
         let configuration = WKWebViewConfiguration()
         let content = configuration.userContentController
 
-        // 两个桥接：qk 收状态；teacher 处理 AI 请求
-        content.addScriptMessageHandler(model, contentWorld: .page, name: "qk")
+        // qk 状态使用普通 postMessage；teacher AI 请求需要 replyHandler。
+        content.add(model, contentWorld: .page, name: "qk")
         content.addScriptMessageHandler(model, contentWorld: .page, name: "teacher")
 
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
