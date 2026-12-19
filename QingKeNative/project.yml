@@ -25,7 +25,8 @@ targets:
     deploymentTarget: "26.0"
     sources:
       - path: QingKe
-      - path: Resources
+      - path: Resources/Web
+        type: folder
         buildPhase: resources
     settings:
       base:
