@@ -8,3 +8,113 @@ body.native #notice,
 body.native output { display: none !important; }
 body.native #stage { filter: none; }
 body.native dialog { z-index: 10; }
+
+/* ── 原生版弹窗：中性磨砂玻璃，去掉偏蓝的“AI 风” ── */
+body.native {
+  --pr-glow: 236, 245, 255;
+  --pr-tint: 24, 42, 58;
+  --pr-paper: 238, 244, 249;
+  --pr-accent: #2c4a5e;
+  --pr-deep: #1b3245;
+}
+body.native dialog.glass:not(.chat, .setup) {
+  border-radius: 34px;
+  border: 1px solid rgba(255, 255, 255, .62);
+  background:
+    radial-gradient(ellipse 90% 70% at 12% -12%, rgba(255, 255, 255, .72), transparent 62%),
+    linear-gradient(158deg, rgba(247, 250, 252, .72), rgba(226, 235, 243, .54) 55%, rgba(214, 226, 236, .50));
+  -webkit-backdrop-filter: blur(38px) saturate(150%) brightness(1.04);
+  backdrop-filter: blur(38px) saturate(150%) brightness(1.04);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, .95),
+    inset 0 -1px 1px rgba(255, 255, 255, .5),
+    inset 0 0 0 1px rgba(255, 255, 255, .22),
+    0 2px 6px rgba(4, 18, 34, .16),
+    0 34px 90px rgba(4, 18, 34, .40);
+  color: #1a2c3a;
+  overflow: clip;
+}
+body.native dialog.glass:not(.chat, .setup)::backdrop {
+  background: rgba(12, 24, 36, .26);
+  -webkit-backdrop-filter: blur(5px) saturate(110%);
+  backdrop-filter: blur(5px) saturate(110%);
+}
+body.native dialog.glass:not(.chat, .setup) .head {
+  color: #172936;
+  font-weight: 650;
+  letter-spacing: .02em;
+}
+body.native dialog.glass:not(.chat, .setup) .head::after {
+  background: rgba(70, 96, 116, .38);
+  box-shadow: 0 1px 1px rgba(255, 255, 255, .85);
+}
+body.native dialog.glass:not(.chat, .setup) .head #close {
+  background: rgba(255, 255, 255, .64);
+  border: 1px solid rgba(255, 255, 255, .7);
+  box-shadow: inset 0 1px 1px #fff, 0 1px 3px rgba(16, 38, 58, .12);
+  color: #2b3f4e;
+}
+body.native dialog.glass:not(.chat, .setup) :is(.card, .sub, .qkt .sub, #aq-mix .aq-group) {
+  background: linear-gradient(160deg, rgba(255, 255, 255, .58), rgba(255, 255, 255, .34));
+  box-shadow: inset 0 1px 1px #fff, inset 0 0 0 1px rgba(255, 255, 255, .5), 0 2px 8px rgba(20, 44, 66, .06);
+  border-radius: 22px;
+}
+body.native dialog.glass:not(.chat, .setup) :is(small, .tnote) { color: #51677a; }
+body.native dialog.glass:not(.chat, .setup) :is(b, strong, .title, h2, h3) { color: #172936; }
+body.native dialog.glass:not(.chat, .setup) article small { color: #51677a; }
+body.native dialog.glass:not(.chat, .setup) button:not(.primary):not(.chart button):not(#aq-mix button) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .9), rgba(255, 255, 255, .56));
+  border: 1px solid rgba(255, 255, 255, .72);
+  box-shadow: inset 0 1px 1px #fff, 0 1px 3px rgba(16, 38, 58, .10);
+  color: #1c2f3e;
+  border-radius: 999px;
+  transition: transform .22s cubic-bezier(.2, 1.4, .3, 1), background .18s, box-shadow .18s;
+}
+body.native dialog.glass:not(.chat, .setup) button.primary:not(.chart button) {
+  background: linear-gradient(180deg, #35566d, #223c51);
+  border: 1px solid rgba(255, 255, 255, .22);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .38), inset 0 -1px 1px rgba(0, 0, 0, .18), 0 4px 14px rgba(10, 30, 46, .26);
+  color: #fff;
+}
+body.native dialog.glass:not(.chat, .setup) :is(input:not([type=checkbox]), textarea) {
+  background: rgba(255, 255, 255, .62);
+  border: 1px solid rgba(255, 255, 255, .72);
+  box-shadow: inset 0 1px 2px rgba(24, 52, 76, .08), 0 1px 0 rgba(255, 255, 255, .6);
+  color: #172936;
+  border-radius: 18px;
+}
+body.native dialog.glass:not(.chat, .setup) .grid button,
+body.native dialog.glass:not(.chat, .setup) .map button {
+  border-radius: 18px;
+}
+body.native dialog.glass:not(.chat, .setup) button.primary:not(.chart button),
+body.native dialog.glass:not(.chat, .setup) .grid button[aria-pressed=true] {
+  color: #fff;
+}
+body.native dialog.glass:not(.chat, .setup) .grid button[aria-pressed=true] {
+  background: linear-gradient(180deg, #35566d, #223c51);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .35), 0 3px 10px rgba(10, 30, 46, .24);
+}
+body.native dialog.glass:not(.chat, .setup) .board {
+  background: linear-gradient(180deg, #33495a, #223442);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .2), 0 3px 10px rgba(8, 24, 40, .2);
+}
+body.native dialog.glass:not(.chat, .setup) .card small { color: #51677a; }
+
+/* 晴师弹窗也统一成同一套磨砂玻璃 */
+body.native dialog.glass.chat[open],
+body.native dialog.glass.setup[open] {
+  border-radius: 34px;
+  border: 1px solid rgba(255, 255, 255, .62);
+  background:
+    radial-gradient(ellipse 90% 70% at 12% -12%, rgba(255, 255, 255, .72), transparent 62%),
+    linear-gradient(158deg, rgba(247, 250, 252, .78), rgba(226, 235, 243, .60) 55%, rgba(214, 226, 236, .56));
+  -webkit-backdrop-filter: blur(38px) saturate(150%) brightness(1.04);
+  backdrop-filter: blur(38px) saturate(150%) brightness(1.04);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, .95),
+    inset 0 -1px 1px rgba(255, 255, 255, .5),
+    inset 0 0 0 1px rgba(255, 255, 255, .22),
+    0 2px 6px rgba(4, 18, 34, .16),
+    0 34px 90px rgba(4, 18, 34, .40);
+}

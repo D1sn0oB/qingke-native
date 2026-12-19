@@ -24,6 +24,8 @@ final class AppModel: NSObject, ObservableObject, WKScriptMessageHandler, WKScri
     @Published var webReady = false
     @Published var webError = ""
     @Published var webReloadCount = 0
+    @Published var controlsHidden = false
+    private var lastTouch = Date()
 
     weak var web: WKWebView?
 
@@ -61,6 +63,22 @@ final class AppModel: NSObject, ObservableObject, WKScriptMessageHandler, WKScri
     func openTutorSettings() { send("tutorSettings") }
     func openRecords() { send("records") }
     func openShield() { send("shield") }
+
+    /// 任何触摸都会唤醒课中控件并重新计时
+    func touch() {
+        lastTouch = Date()
+        if controlsHidden { controlsHidden = false }
+    }
+
+    /// 专注中 5 秒无操作则自动收起
+    func tickQuiet() {
+        guard state.running, !state.dialogOpen else {
+            if controlsHidden { controlsHidden = false }
+            return
+        }
+        let hidden = Date().timeIntervalSince(lastTouch) > 5
+        if hidden != controlsHidden { controlsHidden = hidden }
+    }
 
     func reloadWeb() {
         webError = ""
@@ -101,6 +119,7 @@ final class AppModel: NSObject, ObservableObject, WKScriptMessageHandler, WKScri
         if let v = dict["date"] as? String { s.date = v }
         if let v = dict["dialogOpen"] as? Bool { s.dialogOpen = v }
         if let v = dict["dialogClass"] as? String { s.dialogClass = v }
+        if s.running && !state.running { lastTouch = Date() }
         if !isSame(s, state) { state = s }
         if !webReady { webReady = true }
     }

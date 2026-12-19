@@ -7,10 +7,10 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "2.3"
-    CURRENT_PROJECT_VERSION: "10"
-    INFOPLIST_KEY_CFBundleShortVersionString: "2.3"
-    INFOPLIST_KEY_CFBundleVersion: "10"
+    MARKETING_VERSION: "2.4"
+    CURRENT_PROJECT_VERSION: "11"
+    INFOPLIST_KEY_CFBundleShortVersionString: "2.4"
+    INFOPLIST_KEY_CFBundleVersion: "11"
     TARGETED_DEVICE_FAMILY: "2"
     IPHONEOS_DEPLOYMENT_TARGET: "26.0"
     ENABLE_USER_SCRIPT_SANDBOXING: "NO"
@@ -20,6 +20,7 @@ settings:
     INFOPLIST_KEY_UISupportedInterfaceOrientations~ipad: "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
     INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
     INFOPLIST_KEY_UIRequiresFullScreen: "YES"
+    INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
     INFOPLIST_KEY_NSCameraUsageDescription: 晴课用于拍摄题目并发送给你配置的学习助手。
     INFOPLIST_KEY_NSPhotoLibraryUsageDescription: 晴课仅在你选择照片并发送给学习助手时访问所选图片。
 targets:

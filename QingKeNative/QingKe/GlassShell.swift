@@ -2,7 +2,6 @@ import SwiftUI
 
 struct GlassShell: View {
     @EnvironmentObject private var model: AppModel
-    @State private var selectedTimeIndex = 1
 
     var body: some View {
         ZStack {
@@ -15,7 +14,7 @@ struct GlassShell: View {
             }
 
             VStack {
-                if model.webReady && !model.state.dialogOpen {
+                if model.webReady && !model.state.running && !model.state.dialogOpen {
                     TopBar()
                         .padding(.top, 10)
                 }
@@ -23,8 +22,11 @@ struct GlassShell: View {
                 if model.webReady && !model.state.dialogOpen {
                     if model.state.running {
                         RunningControls()
+                            .opacity(model.controlsHidden ? 0 : 1)
+                            .allowsHitTesting(!model.controlsHidden)
+                            .animation(.easeInOut(duration: 0.3), value: model.controlsHidden)
                     } else {
-                        PreClassControls(selectedTimeIndex: $selectedTimeIndex)
+                        PreClassControls()
                     }
                 }
             }
@@ -34,8 +36,8 @@ struct GlassShell: View {
         .animation(.spring(duration: 0.34), value: model.state.dialogOpen)
         .animation(.spring(duration: 0.34), value: model.state.running)
         .animation(.easeIn(duration: 0.2), value: model.webReady)
-        .onChange(of: model.state.minutes) { _, minutes in
-            selectedTimeIndex = [25, 40, 45, 60].firstIndex(of: minutes) ?? 4
+        .onReceive(Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()) { _ in
+            model.tickQuiet()
         }
     }
 }
@@ -47,7 +49,6 @@ private struct LaunchOverlay: View {
 
     var body: some View {
         ZStack {
-            // 深色底遮住白屏，避免误以为卡死
             Rectangle().fill(Color(red: 0.11, green: 0.14, blue: 0.15))
                 .ignoresSafeArea()
 
@@ -86,8 +87,7 @@ private struct LaunchOverlay: View {
     }
 }
 
-
-// MARK: - Top bar
+// MARK: - Top bar（仅专注前显示）
 
 private struct TopBar: View {
     @EnvironmentObject private var model: AppModel
@@ -97,11 +97,17 @@ private struct TopBar: View {
             HStack(spacing: 8) {
                 Label("晴课", systemImage: "sparkles")
                     .font(.title3.weight(.semibold))
-                Text(model.state.seatName + " · 选座")
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.72))
+                Button {
+                    model.touch()
+                    model.openSeats()
+                } label: {
+                    Text(model.state.seatName + " · 选座")
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.78))
+                }
+                .buttonStyle(.plain)
             }
-            .frame(width: 150, alignment: .leading)
+            .frame(width: 190, alignment: .leading)
 
             Spacer()
 
@@ -112,7 +118,10 @@ private struct TopBar: View {
     }
 
     private func glassIcon(_ system: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        Button {
+            model.touch()
+            action()
+        } label: {
             Image(systemName: system)
                 .font(.system(size: 18, weight: .medium))
                 .frame(width: 44, height: 44)
@@ -126,14 +135,19 @@ private struct TopBar: View {
 
 private struct PreClassControls: View {
     @EnvironmentObject private var model: AppModel
-    @Binding var selectedTimeIndex: Int
+    @Namespace private var timeNS
 
     private let options = [25, 40, 45, 60, 0]
 
+    /// 当前选中时长由网页状态决定，避免“45 分”却高亮“40 分”。
+    private var selectedIndex: Int {
+        [25, 40, 45, 60].firstIndex(of: model.state.minutes) ?? 4
+    }
+
     var body: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: 16) {
             VStack(spacing: 6) {
-                Text(timeText())
+                Text("\(model.state.minutes):00")
                     .font(.system(size: 56, weight: .thin, design: .rounded))
                     .monospacedDigit()
                     .contentTransition(.numericText())
@@ -153,47 +167,36 @@ private struct PreClassControls: View {
                     Text("第 \(model.state.seat) 座")
                 }
                 .font(.footnote)
-                .foregroundStyle(.white.opacity(0.68))
+                .foregroundStyle(.white.opacity(0.72))
             }
 
-            // 时长选择：单个玻璃胶囊在选项之间流动
-            HStack(spacing: 0) {
-                GlassEffectContainer(spacing: 6) {
-                    ZStack(alignment: .topLeading) {
-                        GeometryReader { geo in
-                            let w = geo.size.width / CGFloat(options.count)
-                            Capsule()
-                                .fill(.white.opacity(0.16))
-                                .frame(width: w - 8, height: 46)
-                                .offset(x: CGFloat(selectedTimeIndex) * w + 4, y: 2)
-                                .glassEffect(Glass.regular, in: Capsule())
-                                .animation(.spring(duration: 0.38, bounce: 0.2), value: selectedTimeIndex)
+            // 每个时长都是独立的系统玻璃胶囊，选中项由 tint 区分并带形变
+            GlassEffectContainer(spacing: 8) {
+                HStack(spacing: 8) {
+                    ForEach(options.indices, id: \.self) { i in
+                        Button {
+                            model.touch()
+                            if i < 4 { model.setTime(options[i]) } else { model.customCourse() }
+                        } label: {
+                            Text(options[i] == 0 ? "自定义" : "\(options[i]) 分")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 13)
+                                .contentShape(Capsule())
                         }
-                        HStack(spacing: 0) {
-                            ForEach(options.indices, id: \.self) { i in
-                                Button {
-                                    if i < 4 { model.setTime(options[i]) } else { model.customCourse() }
-                                } label: {
-                                    Text(options[i] == 0 ? "自定义" : "\(options[i]) 分")
-                                        .font(.system(size: 15, weight: .medium))
-                                        .foregroundStyle(.white)
-                                        .frame(maxWidth: .infinity)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
+                        .buttonStyle(.plain)
+                        .glassEffect(glass(for: i), in: Capsule())
+                        .glassEffectID(i, in: timeNS)
                     }
                 }
-                .frame(height: 52)
             }
-            .frame(width: 460)
-            .background {
-                RoundedRectangle(cornerRadius: 28, style: .continuous)
-                    .fill(.ultraThinMaterial.opacity(0.35))
-            }
+            .frame(width: 470)
+            .animation(.spring(duration: 0.38, bounce: 0.2), value: selectedIndex)
 
             HStack(spacing: 12) {
                 Button {
+                    model.touch()
                     model.openSeats()
                 } label: {
                     Label("选座", systemImage: "square.grid.2x2")
@@ -205,6 +208,7 @@ private struct PreClassControls: View {
                 .buttonStyle(.glass)
 
                 Button {
+                    model.touch()
                     model.start()
                 } label: {
                     Label("入座上课", systemImage: "play.fill")
@@ -218,12 +222,11 @@ private struct PreClassControls: View {
         }
     }
 
-    private func timeText() -> String {
-        if model.state.running {
-            let s = model.state.remainingSec
-            return String(format: "%02d:%02d", s / 60, s % 60)
+    private func glass(for index: Int) -> Glass {
+        if index == selectedIndex {
+            return Glass.regular.tint(Color.white.opacity(0.24)).interactive()
         }
-        return "\(model.state.minutes):00"
+        return Glass.regular.interactive()
     }
 }
 
@@ -231,18 +234,19 @@ private struct PreClassControls: View {
 
 private struct RunningControls: View {
     @EnvironmentObject private var model: AppModel
+    @Namespace private var toolsNS
     @State private var activeTool = -1
 
-    private let tools: [Int: (name: String, system: String)] = [
-        0: ("音乐", "music.note"),
-        1: ("计算器", "plus.forwardslash.minus"),
-        2: ("查单词", "text.badge.checkmark"),
-        3: ("笔记", "doc.text"),
-        4: ("晴师", "sparkles")
+    private let tools: [(name: String, system: String)] = [
+        ("音乐", "music.note"),
+        ("计算器", "plus.forwardslash.minus"),
+        ("查单词", "text.book.closed"),
+        ("笔记", "doc.text"),
+        ("晴师", "sparkles")
     ]
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 14) {
             HStack(spacing: 10) {
                 Text(timeText())
                     .font(.system(size: 30, weight: .thin, design: .rounded))
@@ -253,6 +257,7 @@ private struct RunningControls: View {
 
                 if model.state.paused {
                     Button {
+                        model.touch()
                         model.resume()
                     } label: {
                         Label("继续", systemImage: "play.fill")
@@ -263,6 +268,7 @@ private struct RunningControls: View {
                     .buttonStyle(.glassProminent)
                 } else {
                     Button {
+                        model.touch()
                         model.pause()
                     } label: {
                         Label("暂停", systemImage: "pause.fill")
@@ -274,55 +280,55 @@ private struct RunningControls: View {
                 }
 
                 Button {
+                    model.touch()
                     model.end()
                 } label: {
                     Label("下课", systemImage: "rectangle.portrait.and.arrow.right")
                         .font(.system(size: 14, weight: .medium))
                         .padding(.vertical, 8)
                         .padding(.horizontal, 14)
-                    }
+                }
                 .buttonStyle(.glass)
             }
 
-            // 工具栏：一个玻璃胶囊跟着当前选中工具流动
-            GlassEffectContainer(spacing: 6) {
-                ZStack(alignment: .topLeading) {
-                    if activeTool >= 0 {
-                        let idx = Array(tools.keys).sorted().firstIndex(of: activeTool) ?? 0
-                        GeometryReader { geo in
-                            let w = geo.size.width / 5
-                            Capsule()
-                                .fill(.white.opacity(0.16))
-                                .frame(width: w - 6, height: 60)
-                                .offset(x: CGFloat(idx) * w + 3, y: 0)
-                                .glassEffect(Glass.regular, in: Capsule())
-                                .animation(.spring(duration: 0.38, bounce: 0.2), value: idx)
-                        }
-                    }
-                    HStack(spacing: 0) {
-                        ForEach(Array(tools.keys).sorted(), id: \.self) { i in
-                            let tool = tools[i]!
-                            Button {
-                                activeTool = i
-                                model.openTool(i)
-                            } label: {
-                                VStack(spacing: 2) {
-                                    Image(systemName: tool.system)
-                                        .font(.system(size: 22, weight: .medium))
-                                    Text(tool.name)
-                                        .font(.system(size: 13, weight: .medium))
-                                }
-                                .frame(width: 70, height: 60)
-                                .contentShape(Rectangle())
+            // 每个工具都是一块系统玻璃，点击有按压高光；选中项带 tint 并参与形变
+            GlassEffectContainer(spacing: 10) {
+                HStack(spacing: 10) {
+                    ForEach(tools.indices, id: \.self) { i in
+                        let tool = tools[i]
+                        Button {
+                            activeTool = i
+                            model.touch()
+                            model.openTool(i)
+                        } label: {
+                            VStack(spacing: 3) {
+                                Image(systemName: tool.system)
+                                    .font(.system(size: 21, weight: .medium))
+                                Text(tool.name)
+                                    .font(.system(size: 12, weight: .medium))
                             }
-                            .buttonStyle(.plain)
+                            .foregroundStyle(.white)
+                            .frame(width: 66, height: 58)
+                            .contentShape(Capsule())
                         }
+                        .buttonStyle(.plain)
+                        .glassEffect(glass(for: i), in: Capsule())
+                        .glassEffectID(i, in: toolsNS)
                     }
                 }
             }
-            .frame(width: 460)
-            .frame(height: 60)
+            .frame(height: 58)
         }
+        .onChange(of: model.state.dialogOpen) { _, open in
+            if !open { activeTool = -1 }
+        }
+    }
+
+    private func glass(for index: Int) -> Glass {
+        if index == activeTool {
+            return Glass.regular.tint(Color.white.opacity(0.26)).interactive()
+        }
+        return Glass.regular.interactive()
     }
 
     private func timeText() -> String {
