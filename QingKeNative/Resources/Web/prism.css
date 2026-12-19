@@ -1,0 +1,151 @@
+/* 晴课 · Prism. Tint follows the actual classroom, not the device clock. */
+body {
+  --pr-tint: 13,36,52;
+  --pr-glow: 180,235,255;
+  --pr-paper: 230,242,248;
+  --pr-ink: #152f40;
+  --pr-muted: #41596b;
+  --pr-accent: #235b74;
+  --pr-deep: #12384e;
+  --pr-frost: blur(12px) saturate(142%);
+  --pr-edge: inset 0 1px 1px #ffffffe6,inset 1px 0 1px #ffffff45,
+    inset -1px -1px 1px #eaffff80,inset 0 -4px 9px rgba(var(--pr-glow),.15),
+    0 1px 2px #00122038,0 7px 19px #0717272e;
+  --pr-polish: linear-gradient(156deg,#fff3,transparent 37%,transparent 68%,rgba(var(--pr-glow),.12));
+  --pr-tile: inset 0 1px 1px white,inset 0 0 0 1px #ffffff72,0 2px 6px #18395012;
+  --pr-key: linear-gradient(160deg,#ffffffeb,#ffffff8c);
+  --pr-active: linear-gradient(145deg,var(--pr-accent),var(--pr-deep));
+}
+body[data-light="1"] {
+  --pr-tint: 52,30,35; --pr-glow: 255,216,161; --pr-paper: 249,235,220;
+  --pr-ink: #372733; --pr-muted: #684d4b; --pr-accent: #844937; --pr-deep: #522e34;
+}
+body[data-light="2"] {
+  --pr-tint: 13,22,51; --pr-glow: 182,191,255; --pr-paper: 224,228,246;
+  --pr-ink: #202b4a; --pr-muted: #454f72; --pr-accent: #42578e; --pr-deep: #222e5b;
+}
+:is(header button.glass,header #aiSetup,#prep button,#actions button.glass,#slots,nav.glass,#cue,#notice,body>output:not(:empty)) {
+  isolation:isolate;
+  color:white;
+  border-color:#ffffff45;
+  text-shadow:0 1px 3px #07111db0;
+  background:var(--pr-polish),rgba(var(--pr-tint),.59);
+  box-shadow:var(--pr-edge);
+  -webkit-backdrop-filter:var(--pr-frost);
+  backdrop-filter:var(--pr-frost);
+}
+/* All optical layers live UNDER the original text, SVG and drag handles. */
+canvas.prism-pixels {
+  display:block; position:absolute; inset:0; width:100%; height:100%;
+  z-index:-2; pointer-events:none; border-radius:inherit;
+}
+.fallback canvas.prism-pixels {display:none}
+:is(header button,#prep button,#actions button,#slots,nav.glass,dialog.glass:not(.chat,.setup))::before {
+  content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:-1;
+  background:radial-gradient(ellipse 95px 52px at var(--pr-x,24%) var(--pr-y,0%),rgba(var(--pr-glow),var(--pr-light,.12)),transparent),
+    radial-gradient(ellipse 38% 13px at 79% 108%,rgba(var(--pr-glow),.4),transparent);
+}
+@supports (-webkit-mask-composite:xor) or (mask-composite:exclude) {
+  :is(header button,#prep button,#actions button,#slots,nav.glass,dialog.glass:not(.chat,.setup))::after {
+    content:''; position:absolute; inset:-.5px; border-radius:inherit; padding:1px;
+    z-index:-1; pointer-events:none; opacity:1;
+    background:radial-gradient(85px 56px at var(--pr-x,21%) var(--pr-y,0%),white,transparent),
+      linear-gradient(123deg,#ffffffe0,#fff1 31%,#fff0 58%,rgba(var(--pr-glow),.86) 91%,#fff4);
+    -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+    -webkit-mask-composite:xor;
+    mask-composite:exclude;
+  }
+}
+#slots button::after,nav button::after,dialog.glass:not(.chat,.setup) button::after {content:none}
+#slots button,nav.glass button {text-shadow:inherit}
+#slots i,nav.glass i {
+  background:linear-gradient(153deg,#fff6,#eefaff1a 50%,#fff2),rgba(var(--pr-tint),.48);
+  box-shadow:var(--pr-edge); pointer-events:none;
+}
+#slots.dragging i,nav.glass.dragging i {box-shadow:var(--pr-edge),inset 0 0 9px #fffb}
+#slots button.chosen,nav.show button.chosen {font-weight:650;text-shadow:0 1px 3px #000a}
+#actions button.glass.start {
+  background:linear-gradient(158deg,#fff 2%,#ffffffba 51%,rgba(var(--pr-glow),.81)),#fffc;
+  color:var(--pr-ink);text-shadow:none;box-shadow:var(--pr-edge),inset 0 0 10px white;
+}
+#bar {background:#0b233959;box-shadow:0 1px 1px #fff7,inset 0 1px 2px #0004}
+#fill {background:linear-gradient(90deg,rgb(var(--pr-glow)),white)}
+.brand,#topic,#lesson {text-shadow:0 1px 3px #071624c9,0 2px 12px #081321aa}
+#timer {text-shadow:0 2px 5px #0615245c,0 3px 27px #08152573}
+#prep button.sound,nav.glass button.sound {color:#defff4;text-shadow:0 1px 3px #061a27}
+#prep button.sound svg,nav.glass button.sound svg {animation:none;filter:drop-shadow(0 0 5px #91ffe5a6)}
+#notice,#cue,body>output:not(:empty) {background:var(--pr-polish),rgba(var(--pr-tint),.73)}
+
+/* The AI sheets own their entire interior. Keep the existing header handle. */
+dialog.chat>canvas.prism-pixels,dialog.setup>canvas.prism-pixels {display:none}
+dialog.glass:not(.chat,.setup) {
+  isolation:isolate;
+  color:var(--pr-ink);
+  border-color:#ffffffaa;
+  background:linear-gradient(145deg,#ffffff75,transparent 50%,rgba(var(--pr-glow),.21)),rgba(var(--pr-paper),.87);
+  -webkit-backdrop-filter:blur(26px) saturate(148%);
+  backdrop-filter:blur(26px) saturate(148%);
+  box-shadow:var(--pr-edge),0 24px 68px #0414264d;
+}
+dialog.glass:not(.chat,.setup)::backdrop {
+  background:#08192950; -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+dialog.glass:not(.chat,.setup) .head::after {background:#2d49684d;box-shadow:0 1px 1px #fffb;pointer-events:none}
+dialog.glass:not(.chat,.setup) :is(.card,.qkt .sub,#aq-mix .aq-group) {
+  background:linear-gradient(146deg,#ffffff85,#ffffff50);
+  box-shadow:inset 0 1px 1px #fffe,inset 0 0 0 1px #ffffff63,0 3px 10px #2037510a;
+}
+dialog.glass:not(.chat,.setup) :is(article small,.qkt small) {color:var(--pr-muted)}
+dialog.glass:not(.chat,.setup) :is(.qkt,.qkt strong) {color:var(--pr-ink)}
+dialog.glass:not(.chat,.setup) :is(.qkt .title,.qkt strong,.chart .sel,#until,#mins,#history strong) {color:var(--pr-accent)}
+dialog.glass:not(.chat,.setup) :is(.chart .sel i,.board) {background:var(--pr-active)}
+dialog.glass:not(.chat,.setup) .ring {background:conic-gradient(var(--pr-accent) var(--p),#ffffffa1 0)}
+dialog.glass:not(.chat,.setup) .ring b {background:rgb(var(--pr-paper))}
+dialog.glass:not(.chat,.setup) :is(input:not([type=checkbox],[type=range]),textarea,#boardNote,.qkt .screen) {
+  background:#ffffffbe; border-color:transparent;caret-color:var(--pr-accent);
+  box-shadow:inset 0 1px 4px #152d4024,inset 0 0 0 1px #153b5012,0 1px 1px #fffc;
+}
+dialog.glass:not(.chat,.setup) :is(input,textarea)::placeholder {color:var(--pr-muted);opacity:1}
+dialog.glass:not(.chat,.setup) :is(input,textarea,.qkt input,.qkt textarea):focus {outline:2px solid var(--pr-accent);outline-offset:-2px}
+dialog.glass:not(.chat,.setup) input[type=range] {accent-color:var(--pr-accent)}
+dialog.glass:not(.chat,.setup) :is(button,.qkt button,.qkt .item):not(.chart button,#aq-mix button) {
+  background:var(--pr-key);box-shadow:var(--pr-tile);
+}
+dialog.glass:not(.chat,.setup) .qkt .keys button:not(.num,.hot) {background:rgba(var(--pr-glow),.42);color:var(--pr-deep)}
+dialog.glass:not(.chat,.setup) :is(button.primary,.grid button[aria-pressed=true],.qkt button.hot,#aq-mix .aq-grid button[aria-pressed=true]) {
+  color:white;background:var(--pr-active);box-shadow:var(--pr-edge);text-shadow:0 1px 2px #0003;
+}
+dialog.glass:not(.chat,.setup) button:not(:disabled):active {box-shadow:inset 0 2px 6px #00172f3d}
+dialog.glass:not(.chat,.setup) #aq-mix {--ink:var(--pr-accent)}
+dialog.glass:not(.chat,.setup) #aq-mix :is(.aq-now,label) {
+  color:var(--pr-ink);background:rgba(var(--pr-glow),.38);border-radius:20px;box-shadow:inset 0 1px 3px #13365518,0 1px 1px #fffb;
+}
+dialog.glass:not(.chat,.setup) #aq-mix :is(.aq-grid button[aria-pressed=false],.aq-now button) {background:var(--pr-key);box-shadow:var(--pr-tile);color:var(--pr-ink)}
+dialog.glass:not(.chat,.setup) #aq-mix .aq-grid button[aria-pressed=true] {background:var(--pr-active);color:white}
+dialog.glass:not(.chat,.setup) #aq-mix .aq-1 button[aria-pressed=true] {background:linear-gradient(142deg,#246962,#143f48)}
+dialog.glass:not(.chat,.setup) #aq-mix .aq-grid small {color:inherit;opacity:.9}
+dialog.glass:not(.chat,.setup) #aq-mix :is(.aq-now .aq-eq,.aq-head b) {color:var(--pr-accent)}
+/* Retain a recognisable playing indicator without an indefinite repaint. */
+dialog.glass:not(.chat,.setup) #aq-mix.aq-playing .aq-eq i {animation:none;transform:scaleY(.75)}
+dialog.glass:not(.chat,.setup) #aq-mix.aq-playing .aq-eq i:first-child {transform:scaleY(.47)}
+:is(header,#prep,#actions,#slots,nav.glass) button:focus-visible {outline:2px solid white;outline-offset:-4px}
+dialog.glass:not(.chat,.setup) button:focus-visible {outline:2px solid var(--pr-accent);outline-offset:-2px;box-shadow:inset 0 0 0 4px white}
+
+@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))) {
+  body :is(header button.glass,#actions button.glass:not(.start),#prep button,#slots,nav.glass,#notice,#cue) {background-color:rgba(var(--pr-tint),.84)}
+  dialog.glass:not(.chat,.setup) {background-color:rgb(var(--pr-paper))}
+}
+@media (prefers-reduced-motion:reduce) {
+  :is(header button,#actions button,#prep button,nav button,#slots button,dialog.glass:not(.chat,.setup) button)::after {transition:none}
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
+  canvas.prism-pixels {display:none}
+  body :is(header button.glass,#actions button.glass,#prep button,#slots,nav.glass,#notice,#cue,body>output:not(:empty)) {
+    background:rgb(var(--pr-tint)); border-color:white; -webkit-backdrop-filter:none;backdrop-filter:none;
+  }
+  body #actions button.glass.start {background:white}
+  #slots i,nav.glass i {background:var(--pr-accent);outline:1px solid white}
+  dialog.glass:not(.chat,.setup) {background:#f6f9ff; -webkit-backdrop-filter:none;backdrop-filter:none; --pr-muted:#182d3e}
+  #shade {background:#04142482}
+  body.running #shade {opacity:.84}
+}

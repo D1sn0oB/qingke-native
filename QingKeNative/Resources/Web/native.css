@@ -1,0 +1,10 @@
+/* 原生外壳接管顶部、计时、座位和底部玻璃按钮，避免双份 UI */
+body.native header,
+body.native section,
+body.native nav,
+body.native #prep,
+body.native #cue,
+body.native #notice,
+body.native output { display: none !important; }
+body.native #stage { filter: none; }
+body.native dialog { z-index: 10; }

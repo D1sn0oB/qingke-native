@@ -1,0 +1,14 @@
+没有 Mac 也能用 GitHub 的免费 macOS 编译机打包。
+方法：把整个 QingKeNative 文件夹推到 GitHub 仓库，再启用 Actions。
+
+【最简单：只上传 zip】
+1. 注册/登录 GitHub。
+2. 新建一个空仓库（比如叫 qingke-native）。
+3. 在仓库网页里点 “Add file → Upload files”，把 QingKeNative-source.zip 传上去。
+4. 在仓库里新建 .github/workflows/build-no-mac.yml，内容复制 zip 里同名文件。
+5. 打开仓库 Actions，选 workflow，开始跑。
+6. 跑完后下载 QingKe-native-unsigned.ipa，用 E-Sign 导入签名安装。
+
+【注意】
+- 需要 iPad 上能下载文件，或者让 E-Sign 从共享/下载目录导入。
+- 这个云构建只生成未签名 IPA；安装仍要用 E-Sign 和 15011220787@163.com 证书。

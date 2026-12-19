@@ -1,0 +1,6 @@
+{
+  "images" : [
+    { "size" : "1024x1024", "idiom" : "universal", "filename" : "icon.png" }
+  ],
+  "info" : { "author" : "xcode", "version" : 1 }
+}
