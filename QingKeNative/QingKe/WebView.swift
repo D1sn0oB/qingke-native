@@ -82,13 +82,14 @@ final class TouchWatcher: UIGestureRecognizer {
     init(notify: @escaping () -> Void) {
         self.notify = notify
         super.init(target: nil, action: nil)
+        cancelsTouchesInView = false
+        delaysTouchesBegan = false
+        delaysTouchesEnded = false
     }
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         notify()
-        state = .failed
     }
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
         notify()
-        state = .failed
     }
 }

@@ -21,7 +21,7 @@ for(let n=0;n<20;n++){
 }
 for(let [m,arr] of groups){let batch=new T.InstancedMesh(cube,m,arr.length);arr.forEach((a,i)=>batch.setMatrixAt(i,a));batch.castShadow=true;batch.receiveShadow=true;world.add(batch)}
 const volume=airLight(T,world);let sky=new T.HemisphereLight(0xfff9ee,0xdce6ee,1.72);world.add(sky);let light=new T.DirectionalLight(0xffe4bc,2.2);light.position.set(-8,4,6);light.target.position.set(0,0,4);world.add(light,light.target);light.castShadow=true;Object.assign(light.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:.2,far:25});light.shadow.mapSize.set(1536,1536);light.shadow.normalBias=.014;light.shadow.bias=-.00025;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.shadowMap.autoUpdate=false;r.shadowMap.needsUpdate=true;
-let boardKey, busy=false, moving=0,rot=0,tilt=0,start=null,now=[0,2.45,9.8,0,-.19];
+let lastCountdown=-1, boardKey, busy=false, moving=0,rot=0,tilt=0,start=null,now=[0,2.45,9.8,0,-.19];
 function render(){eye.position.set(...now.slice(0,3));eye.rotation.set(now[4]+tilt,now[3]+rot,0,'YXZ');r.render(world,eye);window.prismFrame?.();}
 function resize(){r.setPixelRatio(Math.min(1.5,devicePixelRatio));r.setSize(innerWidth,innerHeight,false);eye.aspect=innerWidth/innerHeight;eye.updateProjectionMatrix();render()}resize();addEventListener('resize',resize);
 function move(n,duration=1400){start=null;busy=true;let [x,z]=coords(n??0),goal=n==null?[0,2.45,9.8,0,-.19]:[x,1.23,z+.59,Math.atan2(x,z+2)*.46,-.286];let from=now.slice(),time=performance.now();from[3]=goal[3]+Math.atan2(Math.sin(from[3]+rot-goal[3]),Math.cos(from[3]+rot-goal[3]));from[4]+=tilt;rot=tilt=0;cancelAnimationFrame(moving);function frame(t){let f=duration?Math.max(0,Math.min(1,(t-time)/duration)):1,k=f*f*(3-2*f);now=goal.map((v,i)=>from[i]+(v-from[i])*k);now[1]+=.54*Math.sin(f*Math.PI);render();if(f<1)moving=requestAnimationFrame(frame);else busy=false}frame(time)}
@@ -37,6 +37,6 @@ stage.onpointermove=e=>{if(!start||e.pointerId!==start.id||busy)return;
 };
 function drop(e){if(!e||!start||start.id===e.pointerId)start=null}
 for(let evt of ['lostpointercapture','pointercancel','pointerup'])stage.addEventListener(evt,drop);addEventListener('blur',()=>drop());document.addEventListener('visibilitychange',()=>drop());
-return {move,board(name,min,msg){let key=JSON.stringify([name,min,msg]);if(key!==boardKey){boardKey=key;scribe(name,min,msg);render()}},light(i){
+return {move,countdown(sec){if(sec===lastCountdown)return;lastCountdown=sec;scribe.clock(sec);render()},board(name,min,msg){let key=JSON.stringify([name,min,msg]);if(key!==boardKey){boardKey=key;scribe(name,min,msg);scribe.clock(lastCountdown);render()}},light(i){
  mood(i);volume(i);const slope=[[.49,-.18],[.28,.27],[.38,-.29]][i];light.position.set(-8,8*slope[0],4+8*slope[1]);r.shadowMap.needsUpdate=true;
  sky.intensity=[1.55,1.14,.99][i];light.intensity=[2.3,2.8,.67][i];light.color.set([0xffedcf,0xffba73,0xadc8ff][i]);sky.color.set([0xfff9ee,0xffe5c9,0xb3c7e8][i]);render()}}}

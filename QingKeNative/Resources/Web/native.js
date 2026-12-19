@@ -61,6 +61,9 @@ const _render = render;
 render = function () { _render.apply(this, arguments); nativeNotify(); };
 setInterval(nativeNotify, 400);
 document.addEventListener('visibilitychange', nativeNotify);
-const _dlg = document.querySelector('dialog');
-_dlg.addEventListener('open', nativeNotify);
-_dlg.addEventListener('close', nativeNotify);
+// dialog 没有 open/close 事件，改写 showModal/close 让原生层立即收到状态
+const _showModal = HTMLDialogElement.prototype.showModal;
+HTMLDialogElement.prototype.showModal = function () { _showModal.apply(this, arguments); nativeNotify(); };
+const _closeModal = HTMLDialogElement.prototype.close;
+HTMLDialogElement.prototype.close = function () { _closeModal.apply(this, arguments); nativeNotify(); };
+

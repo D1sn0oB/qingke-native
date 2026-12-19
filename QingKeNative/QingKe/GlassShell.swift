@@ -13,30 +13,19 @@ struct GlassShell: View {
                     .transition(.opacity)
             }
 
-            VStack {
-                if model.webReady && !model.state.running && !model.state.dialogOpen {
-                    TopBar()
-                        .padding(.top, 10)
-                }
-                Spacer()
-                if model.webReady && !model.state.dialogOpen {
-                    if model.state.running {
-                        RunningControls()
-                            .opacity(model.controlsHidden ? 0 : 1)
-                            .allowsHitTesting(!model.controlsHidden)
-                            .animation(.easeInOut(duration: 0.3), value: model.controlsHidden)
-                    } else {
-                        PreClassControls()
-                    }
+            if model.webReady && !model.state.dialogOpen {
+                if model.state.running {
+                    RunningOverlay()
+                        .transition(.opacity)
+                } else {
+                    PreClassOverlay()
+                        .transition(.opacity)
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, model.state.running ? 24 : 18)
         }
-        .animation(.spring(duration: 0.34), value: model.state.dialogOpen)
-        .animation(.spring(duration: 0.34), value: model.state.running)
+        .animation(.easeOut(duration: 0.18), value: model.state.dialogOpen)
         .animation(.easeIn(duration: 0.2), value: model.webReady)
-        .onReceive(Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()) { _ in
+        .onReceive(Timer.publish(every: 0.3, on: .main, in: .common).autoconnect()) { _ in
             model.tickQuiet()
         }
     }
@@ -87,27 +76,30 @@ private struct LaunchOverlay: View {
     }
 }
 
-// MARK: - Top bar（仅专注前显示）
+// MARK: - 课前：顶栏 + 中央控件
+
+private struct PreClassOverlay: View {
+    var body: some View {
+        VStack(spacing: 0) {
+            TopBar()
+                .padding(.top, 12)
+                .padding(.horizontal, 22)
+            Spacer()
+            PreClassControls()
+                .padding(.horizontal, 20)
+                .padding(.bottom, 20)
+        }
+    }
+}
 
 private struct TopBar: View {
     @EnvironmentObject private var model: AppModel
 
     var body: some View {
         HStack(spacing: 10) {
-            HStack(spacing: 8) {
-                Label("晴课", systemImage: "sparkles")
-                    .font(.title3.weight(.semibold))
-                Button {
-                    model.touch()
-                    model.openSeats()
-                } label: {
-                    Text(model.state.seatName + " · 选座")
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.78))
-                }
-                .buttonStyle(.plain)
-            }
-            .frame(width: 190, alignment: .leading)
+            Label("晴课", systemImage: "sparkles")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(.white)
 
             Spacer()
 
@@ -131,46 +123,40 @@ private struct TopBar: View {
     }
 }
 
-// MARK: - Pre-class
-
 private struct PreClassControls: View {
     @EnvironmentObject private var model: AppModel
     @Namespace private var timeNS
 
     private let options = [25, 40, 45, 60, 0]
 
-    /// 当前选中时长由网页状态决定，避免“45 分”却高亮“40 分”。
+    /// 选中态完全由实际时长推导，避免“45 分”却高亮“40 分”。
     private var selectedIndex: Int {
         [25, 40, 45, 60].firstIndex(of: model.state.minutes) ?? 4
     }
 
     var body: some View {
-        VStack(spacing: 16) {
-            VStack(spacing: 6) {
-                Text("\(model.state.minutes):00")
-                    .font(.system(size: 56, weight: .thin, design: .rounded))
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-                    .glassEffect(Glass.regular, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                    .padding(.vertical, 6)
-                    .padding(.horizontal, 18)
+        VStack(spacing: 14) {
+            // 中间的时间：固定宽度，数字居中，四周留出充足空间
+            Text("\(model.state.minutes):00")
+                .font(.system(size: 58, weight: .thin, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(.white)
+                .frame(width: 248, height: 96)
+                .glassEffect(Glass.regular, in: RoundedRectangle(cornerRadius: 32, style: .continuous))
 
-                Text(model.state.name)
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .glassEffect(Glass.regular, in: Capsule())
-                    .padding(.horizontal, 14)
+            Text(model.state.name)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 22)
+                .padding(.vertical, 8)
+                .glassEffect(Glass.regular, in: Capsule())
 
-                HStack(spacing: 8) {
-                    Text(model.state.date)
-                    Text("·")
-                    Text("第 \(model.state.seat) 座")
-                }
+            Text("\(model.state.date) · 第 \(model.state.seat) 座")
                 .font(.footnote)
-                .foregroundStyle(.white.opacity(0.72))
-            }
+                .foregroundStyle(.white.opacity(0.75))
+                .padding(.top, 2)
 
-            // 每个时长都是独立的系统玻璃胶囊，选中项由 tint 区分并带形变
+            // 每个时长都是独立的系统玻璃胶囊；选中项由 tint 区分并带形变
             GlassEffectContainer(spacing: 8) {
                 HStack(spacing: 8) {
                     ForEach(options.indices, id: \.self) { i in
@@ -192,6 +178,7 @@ private struct PreClassControls: View {
                 }
             }
             .frame(width: 470)
+            .padding(.top, 6)
             .animation(.spring(duration: 0.38, bounce: 0.2), value: selectedIndex)
 
             HStack(spacing: 12) {
@@ -203,7 +190,7 @@ private struct PreClassControls: View {
                         .font(.system(size: 15, weight: .medium))
                         .foregroundStyle(.white)
                         .padding(.vertical, 12)
-                        .padding(.horizontal, 18)
+                        .padding(.horizontal, 20)
                 }
                 .buttonStyle(.glass)
 
@@ -215,10 +202,11 @@ private struct PreClassControls: View {
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(.white)
                         .padding(.vertical, 14)
-                        .padding(.horizontal, 30)
+                        .padding(.horizontal, 32)
                 }
                 .buttonStyle(.glassProminent)
             }
+            .padding(.top, 4)
         }
     }
 
@@ -230,9 +218,9 @@ private struct PreClassControls: View {
     }
 }
 
-// MARK: - Running
+// MARK: - 专注中：时间居中，工具栏/暂停/下课底部，5 秒后收起到右上角
 
-private struct RunningControls: View {
+private struct RunningOverlay: View {
     @EnvironmentObject private var model: AppModel
     @Namespace private var toolsNS
     @State private var activeTool = -1
@@ -246,93 +234,124 @@ private struct RunningControls: View {
     ]
 
     var body: some View {
-        VStack(spacing: 14) {
-            HStack(spacing: 10) {
-                Text(timeText())
-                    .font(.system(size: 30, weight: .thin, design: .rounded))
-                    .monospacedDigit()
-                    .glassEffect(Glass.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .padding(.vertical, 4)
-                    .padding(.horizontal, 16)
+        GeometryReader { geo in
+            let compact = model.controlsHidden
+            let w = geo.size.width
+            let h = geo.size.height
 
-                if model.state.paused {
-                    Button {
-                        model.touch()
-                        model.resume()
-                    } label: {
-                        Label("继续", systemImage: "play.fill")
-                            .font(.system(size: 14, weight: .medium))
-                            .padding(.vertical, 8)
-                            .padding(.horizontal, 14)
-                    }
-                    .buttonStyle(.glassProminent)
-                } else {
-                    Button {
-                        model.touch()
-                        model.pause()
-                    } label: {
-                        Label("暂停", systemImage: "pause.fill")
-                            .font(.system(size: 14, weight: .medium))
-                            .padding(.vertical, 8)
-                            .padding(.horizontal, 14)
-                    }
-                    .buttonStyle(.glass)
-                }
+            ZStack {
+                // 时间：触摸时在屏幕正中；闲下来缩小并移到右上角
+                RunningTime(seconds: model.state.remainingSec, compact: compact)
+                    .position(x: compact ? w - 76 : w / 2,
+                              y: compact ? 46 : h / 2)
+                    .animation(.spring(duration: 0.55, bounce: 0.12), value: compact)
 
-                Button {
-                    model.touch()
-                    model.end()
-                } label: {
-                    Label("下课", systemImage: "rectangle.portrait.and.arrow.right")
-                        .font(.system(size: 14, weight: .medium))
-                        .padding(.vertical, 8)
-                        .padding(.horizontal, 14)
-                }
-                .buttonStyle(.glass)
-            }
-
-            // 每个工具都是一块系统玻璃，点击有按压高光；选中项带 tint 并参与形变
-            GlassEffectContainer(spacing: 10) {
-                HStack(spacing: 10) {
-                    ForEach(tools.indices, id: \.self) { i in
-                        let tool = tools[i]
-                        Button {
-                            activeTool = i
-                            model.touch()
-                            model.openTool(i)
-                        } label: {
-                            VStack(spacing: 3) {
-                                Image(systemName: tool.system)
-                                    .font(.system(size: 21, weight: .medium))
-                                Text(tool.name)
-                                    .font(.system(size: 12, weight: .medium))
-                            }
-                            .foregroundStyle(.white)
-                            .frame(width: 66, height: 58)
-                            .contentShape(Capsule())
-                        }
-                        .buttonStyle(.plain)
-                        .glassEffect(glass(for: i), in: Capsule())
-                        .glassEffectID(i, in: toolsNS)
+                if !compact {
+                    VStack(spacing: 12) {
+                        Spacer()
+                        sessionButtons
+                        toolRow
                     }
+                    .padding(.bottom, 22)
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
                 }
             }
-            .frame(height: 58)
+            .frame(width: w, height: h)
+            .animation(.easeInOut(duration: 0.28), value: compact)
         }
+        .ignoresSafeArea()
         .onChange(of: model.state.dialogOpen) { _, open in
             if !open { activeTool = -1 }
         }
     }
 
-    private func glass(for index: Int) -> Glass {
+    private var sessionButtons: some View {
+        HStack(spacing: 12) {
+            if model.state.paused {
+                Button {
+                    model.touch()
+                    model.resume()
+                } label: {
+                    Label("继续", systemImage: "play.fill")
+                        .font(.system(size: 15, weight: .medium))
+                        .padding(.vertical, 10)
+                        .padding(.horizontal, 20)
+                }
+                .buttonStyle(.glassProminent)
+            } else {
+                Button {
+                    model.touch()
+                    model.pause()
+                } label: {
+                    Label("暂停", systemImage: "pause.fill")
+                        .font(.system(size: 15, weight: .medium))
+                        .padding(.vertical, 10)
+                        .padding(.horizontal, 20)
+                }
+                .buttonStyle(.glass)
+            }
+
+            Button {
+                model.touch()
+                model.end()
+            } label: {
+                Label("下课", systemImage: "rectangle.portrait.and.arrow.right")
+                    .font(.system(size: 15, weight: .medium))
+                    .padding(.vertical, 10)
+                    .padding(.horizontal, 20)
+            }
+            .buttonStyle(.glass)
+        }
+    }
+
+    private var toolRow: some View {
+        GlassEffectContainer(spacing: 10) {
+            HStack(spacing: 10) {
+                ForEach(tools.indices, id: \.self) { i in
+                    let tool = tools[i]
+                    Button {
+                        activeTool = i
+                        model.touch()
+                        model.openTool(i)
+                    } label: {
+                        VStack(spacing: 3) {
+                            Image(systemName: tool.system)
+                                .font(.system(size: 21, weight: .medium))
+                            Text(tool.name)
+                                .font(.system(size: 12, weight: .medium))
+                        }
+                        .foregroundStyle(.white)
+                        .frame(width: 66, height: 58)
+                        .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(toolGlass(for: i), in: Capsule())
+                    .glassEffectID(i, in: toolsNS)
+                }
+            }
+        }
+        .frame(height: 58)
+    }
+
+    private func toolGlass(for index: Int) -> Glass {
         if index == activeTool {
             return Glass.regular.tint(Color.white.opacity(0.26)).interactive()
         }
         return Glass.regular.interactive()
     }
+}
 
-    private func timeText() -> String {
-        let s = model.state.remainingSec
-        return String(format: "%02d:%02d", s / 60, s % 60)
+private struct RunningTime: View {
+    let seconds: Int
+    let compact: Bool
+
+    var body: some View {
+        Text(String(format: "%02d:%02d", seconds / 60, seconds % 60))
+            .font(.system(size: 86, weight: .thin, design: .rounded))
+            .monospacedDigit()
+            .foregroundStyle(.white)
+            .frame(width: 246, height: 110)
+            .glassEffect(Glass.regular, in: RoundedRectangle(cornerRadius: 36, style: .continuous))
+            .scaleEffect(compact ? 0.44 : 1)
     }
 }

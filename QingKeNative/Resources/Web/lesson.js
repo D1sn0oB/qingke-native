@@ -4,12 +4,26 @@ function boardText(name,min,custom=''){
  const self=/^自习(课)?$/.test(name.trim()),key=Object.keys(chalkLessons).find(k=>name.includes(k));
  return {label:self?'自习':name,time:min+' 分钟',lines:self?[]:(custom.trim()?custom.trim().split(/\n/).filter(Boolean).slice(0,3):chalkLessons[key]||[name+' · 课堂任务','梳理一个核心概念，举例说明。','合上资料，复述本节要点。'])}
 }
-function chalkWriter(mat){let last='';const c=mat.map.image,g=c.getContext('2d'),w=c.width,h=c.height;
- return (name,min,custom)=>{let content=boardText(name,min,custom),id=JSON.stringify(content);if(id===last)return;last=id;
+function chalkWriter(mat){let last='',lastClock=null,want=-1;const c=mat.map.image,g=c.getContext('2d'),w=c.width,h=c.height;
+ const base=document.createElement('canvas');base.width=w;base.height=h;const bg=base.getContext('2d');
+ function clock(sec){
+  if(sec===lastClock)return;lastClock=sec;g.drawImage(base,0,0);
+  if(sec>=0){
+   const n=Math.max(0,Math.floor(sec)),t=String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+   g.fillStyle='#fff6d0a6';g.fillRect(84,340,412,3);
+   g.textAlign='left';g.font='500 34px "Kaiti SC","STKaiti","Songti SC",serif';g.fillStyle='#d7ecdf';g.fillText('距下课',84,392);
+   g.font='600 84px "DIN Alternate","Helvetica Neue",sans-serif';g.fillStyle='#ffe7a8';g.fillText(t,200,400);
+  }
+  mat.map.needsUpdate=true;
+ }
+ const draw=(name,min,custom)=>{let content=boardText(name,min,custom),id=JSON.stringify(content);if(id===last){if(want>=0&&lastClock!==want)clock(want);return}last=id;
  let a=g.createLinearGradient(0,0,w,h);a.addColorStop(0,'#416057');a.addColorStop(1,'#203935');g.fillStyle=a;g.fillRect(0,0,w,h);
  function pen(str,x,y,lim,size,color='#f3f3de'){g.font=`500 ${size}px Kaiti SC,STKaiti,Songti SC,serif`;g.fillStyle=color;g.fillText(str,x,y,lim)}
  const {label,time,lines}=content;g.textAlign='left';pen(label,78,144,510,93);pen(time,85,282,455,68,'#ffe7a8');g.fillStyle='#fff6d09c';g.fillRect(84,183,412,4);
  if(lines.length){g.fillRect(595,58,2,345);lines.forEach((t,i)=>pen(t,658,122+i*116,825,i?52:57,i?'#f4f4e5':'#fada9e'))}
- for(let i=0;i<24000;i++){g.fillStyle=i%2?'#ffffff0a':'#20393528';g.fillRect(Math.random()*w,Math.random()*h,Math.random()*10,2)}mat.map.needsUpdate=true;
- }
+ for(let i=0;i<24000;i++){g.fillStyle=i%2?'#ffffff0a':'#20393528';g.fillRect(Math.random()*w,Math.random()*h,Math.random()*10,2)}
+ bg.drawImage(c,0,0);lastClock=null;if(want>=0)clock(want);mat.map.needsUpdate=true;
+ };
+ draw.clock=sec=>{want=sec;clock(sec)};
+ return draw;
 }

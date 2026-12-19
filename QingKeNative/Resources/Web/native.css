@@ -118,3 +118,15 @@ body.native dialog.glass.setup[open] {
     0 2px 6px rgba(4, 18, 34, .16),
     0 34px 90px rgba(4, 18, 34, .40);
 }
+
+/* 原生版弹窗：出现动画与原生控件收起同步（约 0.2 秒） */
+@keyframes nativeSheetIn {
+  from { opacity: 0; transform: translateY(12px) scale(.975); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes nativeBackdropIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+body.native dialog.glass[open] { animation: nativeSheetIn .22s cubic-bezier(.2,.9,.3,1) both; }
+body.native dialog.glass[open]::backdrop { animation: nativeBackdropIn .2s ease-out both; }
