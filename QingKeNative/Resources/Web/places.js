@@ -23,6 +23,14 @@ function buildPlaces(o) {
 
   function rng(seed) { let s = seed; return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; }
 
+  // canvas 纹理工具：给地板/墙纸/地毯用
+  function tex(w, h, draw) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    draw(c.getContext('2d'), w, h);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
+    return new T.MeshLambertMaterial({ map: t });
+  }
+
   // 坐姿人物（约 1.2m 高，臀部在 0.52m 左右，正好落在 0.45m 的椅面上）
   function seated(parent, x, z, yaw, opt = {}) {
     const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = yaw; parent.add(g);
@@ -53,34 +61,80 @@ function buildPlaces(o) {
     return g;
   }
 
-  // 窗外天空贴图：0 清晨 / 1 黄昏 / 2 夜晚；qkRain 时画雨
+  // 窗外天空贴图：0 清晨 / 1 黄昏 / 2 夜晚；qkRain 时画雨；最后叠一层玻璃反光
   let skySeed = 3;
   function skyTex() {
     const c = document.createElement('canvas'); c.width = 768; c.height = 512;
     const g = c.getContext('2d'); const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
-    const top = ['#7fb0d6', '#57588e', '#091126'], mid = ['#c9e2ef', '#e8a07f', '#1b2b54'], bot = ['#fff0d4', '#ffc98b', '#2d3f64'];
+    const top = ['#82b3db', '#5a5a92', '#0b1430'], mid = ['#cfe6f2', '#e9a684', '#1c2d58'], bot = ['#fff2d8', '#ffcf94', '#33466e'];
     function draw(i) {
       const r = rng(7);
-      const gr = g.createLinearGradient(0, 0, 0, c.height);
+      const W = c.width, H = c.height;
+      const gr = g.createLinearGradient(0, 0, 0, H);
       gr.addColorStop(0, top[i]); gr.addColorStop(.55, mid[i]); gr.addColorStop(1, bot[i]);
-      g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
       if (i === 2) {
-        for (let k = 0; k < 170; k++) { g.fillStyle = `rgba(235,242,255,${.25 + r() * .7})`; g.fillRect(r() * c.width, r() * c.height * .62, 1.7, 1.7); }
-        g.fillStyle = 'rgba(250,246,225,.85)'; g.beginPath(); g.arc(620, 92, 30, 0, 6.283); g.fill();
-        g.fillStyle = 'rgba(9,17,38,.92)'; g.beginPath(); g.arc(608, 84, 26, 0, 6.283); g.fill();
-      } else if (window.qkRain) {
-        g.fillStyle = 'rgba(112,122,134,.62)';
-        for (let k = 0; k < 12; k++) { const x = r() * c.width, y = 30 + r() * c.height * .35; for (let q = 0; q < 7; q++) { g.beginPath(); g.ellipse(x + q * 34, y + Math.sin(q * 1.3) * 7, 52, 17, 0, 0, 6.283); g.fill(); } }
+        // 星星：大小与亮度分层，能看到
+        for (let k = 0; k < 260; k++) {
+          const x = r() * W, y = r() * H * .72, big = r() < .16;
+          g.fillStyle = `rgba(226,236,255,${.35 + r() * .6})`;
+          g.beginPath(); g.arc(x, y, big ? 1.9 + r() * 1.1 : .7 + r() * .7, 0, 6.283); g.fill();
+        }
+        // 月亮与光晕
+        const mx = 596, my = 98;
+        const glow = g.createRadialGradient(mx, my, 8, mx, my, 130);
+        glow.addColorStop(0, 'rgba(244,240,220,.42)'); glow.addColorStop(.35, 'rgba(190,205,240,.14)'); glow.addColorStop(1, 'rgba(160,180,230,0)');
+        g.fillStyle = glow; g.fillRect(mx - 140, my - 140, 280, 280);
+        g.fillStyle = '#f6f1dc'; g.beginPath(); g.arc(mx, my, 34, 0, 6.283); g.fill();
+        g.fillStyle = 'rgba(214,206,182,.55)'; g.beginPath(); g.arc(mx - 9, my - 6, 7, 0, 6.283); g.fill(); g.beginPath(); g.arc(mx + 10, my + 9, 5, 0, 6.283); g.fill();
+        // 远处的城市天际线与窗口灯
+        const base = H * .74;
+        let x = -10;
+        const bseed = rng(99);
+        while (x < W) {
+          const bw = 26 + bseed() * 46, bh = 26 + bseed() * 70;
+          g.fillStyle = '#0c1526'; g.fillRect(x, base - bh, bw, bh + H - base);
+          for (let wy = base - bh + 7; wy < base - 5; wy += 11) for (let wx = x + 4; wx < x + bw - 4; wx += 9) {
+            if (bseed() < .36) { g.fillStyle = bseed() < .5 ? 'rgba(255,214,140,.85)' : 'rgba(190,214,255,.8)'; g.fillRect(wx, wy, 4, 5); }
+          }
+          x += bw + 2 + bseed() * 10;
+        }
+        g.fillStyle = '#0a1220'; g.fillRect(0, base + 22, W, H - base - 22);
       } else {
-        g.fillStyle = i ? 'rgba(255,205,180,.44)' : 'rgba(255,255,255,.64)';
-        for (let k = 0; k < 11; k++) { const x = r() * c.width, y = 40 + r() * c.height * .4; for (let q = 0; q < 7; q++) { g.beginPath(); g.ellipse(x + q * 30, y + Math.sin(q * 1.3) * 7, 46, 13, 0, 0, 6.283); g.fill(); } }
+        // 云
+        g.fillStyle = i ? 'rgba(255,205,180,.5)' : 'rgba(255,255,255,.7)';
+        for (let k = 0; k < 11; k++) { const x = r() * W, y = 34 + r() * H * .36; for (let q = 0; q < 7; q++) { g.beginPath(); g.ellipse(x + q * 30, y + Math.sin(q * 1.3) * 7, 46, 13, 0, 0, 6.283); g.fill(); } }
+        if (i === 1) { // 黄昏的太阳
+          const sx = 120, sy = H * .56; const sg = g.createRadialGradient(sx, sy, 4, sx, sy, 110);
+          sg.addColorStop(0, 'rgba(255,236,180,.95)'); sg.addColorStop(.4, 'rgba(255,170,110,.4)'); sg.addColorStop(1, 'rgba(255,150,90,0)');
+          g.fillStyle = sg; g.fillRect(sx - 120, sy - 120, 240, 240);
+        }
+        // 远山与树岸
+        g.fillStyle = i ? '#6d5765' : '#8aa6a3';
+        g.beginPath(); g.moveTo(0, H * .70);
+        for (let x = 0; x <= W; x += 24) g.lineTo(x, H * .68 + Math.sin(x * .012 + i) * 18 + Math.sin(x * .035) * 6);
+        g.lineTo(W, H); g.lineTo(0, H); g.fill();
+        g.fillStyle = i ? '#514453' : '#6d8b82';
+        g.beginPath(); g.moveTo(0, H * .78);
+        for (let x = 0; x <= W; x += 20) g.lineTo(x, H * .77 + Math.sin(x * .02 + 2) * 10);
+        g.lineTo(W, H); g.lineTo(0, H); g.fill();
+        // 近处树冠（清晨）
+        if (i === 0) { g.fillStyle = '#55786a'; for (let k = 0; k < 9; k++) { const x = 40 + k * 88 + Math.sin(k) * 16; g.beginPath(); g.arc(x, H * .82, 28 + (k % 3) * 8, 0, 6.283); g.fill(); } }
       }
       if (window.qkRain) {
+        g.fillStyle = i === 2 ? 'rgba(52,62,84,.55)' : 'rgba(110,120,134,.62)';
+        for (let k = 0; k < 12; k++) { const x = r() * W, y = 24 + r() * H * .3; for (let q = 0; q < 7; q++) { g.beginPath(); g.ellipse(x + q * 34, y + Math.sin(q * 1.3) * 7, 52, 17, 0, 0, 6.283); g.fill(); } }
         const rs = (skySeed = (skySeed + 7919) % 99991); let t = rs;
         const q = () => { t = (t * 1103515245 + 12345) & 0x7fffffff; return t / 0x7fffffff; };
         g.lineCap = 'round';
-        for (let k = 0; k < 170; k++) { const x = q() * c.width, y = 30 + q() * c.height * .8, len = 10 + q() * 18; g.strokeStyle = `rgba(${i === 2 ? '200,214,240' : '230,238,246'},${.16 + q() * .3})`; g.lineWidth = .8 + q() * .8; g.beginPath(); g.moveTo(x, y); g.lineTo(x - len * .28, y + len); g.stroke(); }
+        for (let k = 0; k < 190; k++) { const x = q() * W, y = q() * H * .9, len = 12 + q() * 22; g.strokeStyle = `rgba(${i === 2 ? '210,222,246' : '236,242,248'},${.22 + q() * .34})`; g.lineWidth = 1 + q() * .9; g.beginPath(); g.moveTo(x, y); g.lineTo(x - len * .3, y + len); g.stroke(); }
       }
+      // 窗玻璃反光：斜向亮带 + 左上角柔和反光
+      const sheen = g.createLinearGradient(0, 0, W, H);
+      sheen.addColorStop(0, 'rgba(255,255,255,.20)'); sheen.addColorStop(.16, 'rgba(255,255,255,.03)');
+      sheen.addColorStop(.34, 'rgba(255,255,255,.15)'); sheen.addColorStop(.40, 'rgba(255,255,255,.02)');
+      sheen.addColorStop(.52, 'rgba(255,255,255,.09)'); sheen.addColorStop(.56, 'rgba(255,255,255,0)');
+      g.fillStyle = sheen; g.fillRect(0, 0, W, H);
       tex.needsUpdate = true;
     }
     draw(0);
@@ -238,7 +292,7 @@ function buildPlaces(o) {
     const lm = moodLights(group, [
       { h: [0xfff4e4, 0x8b94a6, 1.05], d: [0xfff0d8, 1.15, [4, 3.2, 2.5]] },
       { h: [0xffd9b6, 0x8a7a86, 0.82], d: [0xffb178, 1.45, [4, 2.6, 2.2]] },
-      { h: [0x3a4870, 0x141a2a, 0.42], d: [0x35497f, 0.30, [4, 2.6, 2.2]] }
+      { h: [0x8894b6, 0x3a3f52, 0.66], d: [0x6c82ba, 0.34, [4, 2.6, 2.2]] }
     ]);
     const lamp = new T.PointLight(0xffe2bb, 0, 6); lamp.position.set(0.5, 1.62, 3.4); group.add(lamp);
 
@@ -268,7 +322,7 @@ function buildPlaces(o) {
         sky.draw(i); lm.set(i);
         stripMat.color.set(['#fff8e8', '#ffe7c4', '#46516b'][i]);
         screenMat.color.set(['#28445f', '#31465e', '#3f7fa6'][i]);
-        lamp.intensity = [0.15, 0.25, 1.35][i];
+        lamp.intensity = [0.2, 0.35, 1.9][i];
         lamp.color.set(i === 2 ? 0xffd9a8 : 0xfff0d8);
       },
       board: card.board, countdown: card.clock
@@ -282,8 +336,20 @@ function buildPlaces(o) {
     const group = new T.Group(); group.visible = false; world.add(group);
     const k = kit(group), sky = skyTex(), card = cardTex();
     const winMat = new T.MeshBasicMaterial({ map: sky.tex });
-    const floors = ['#b98a5e', '#af8054', '#c19366', '#a87a4f'];
-    for (let j = 0; j < 17; j++) k.add(floors[j % 4], 0, -0.03, -2.8 + j * 0.31, 4.6, 0.06, 0.306);
+    const woodFloor = tex(512, 512, (g, w, h) => {
+      g.fillStyle = '#b58456'; g.fillRect(0, 0, w, h);
+      const r = rng(11);
+      for (let row = 0; row < 10; row++) {
+        const y0 = row * h / 10, hh = h / 10, off = (row % 2) * w * .32;
+        const tint = ['#b98a5c', '#ae7f51', '#c1915f', '#a8794d'][row % 4];
+        g.fillStyle = tint; g.fillRect(0, y0, w, hh);
+        for (let k = 0; k < 36; k++) { g.strokeStyle = r() < .5 ? 'rgba(255,228,180,.10)' : 'rgba(80,46,18,.16)'; g.lineWidth = .6 + r() * 1.1; g.beginPath(); const yy = y0 + r() * hh; g.moveTo(0, yy); g.bezierCurveTo(w * .3, yy + (r() - .5) * 3, w * .7, yy + (r() - .5) * 3, w, yy + (r() - .5) * 2); g.stroke(); }
+        g.fillStyle = 'rgba(70,40,15,.55)'; g.fillRect(0, y0 + hh - 1.5, w, 1.5);
+        g.fillRect(off, y0, 2, hh);
+      }
+    });
+    const homeFloor = k.mesh(plane, woodFloor, 0, 0, 0, 4.6, 5.6, 1, -Math.PI / 2, 0, 0);
+    homeFloor.receiveShadow = true;
     k.add('#f4e3cb', 0, 1.3, -2.84, 4.6, 2.66, 0.08);
     k.add('#f1dfc6', -2.34, 1.3, 0, 0.08, 2.66, 5.6);
     k.add('#f1dfc6', 2.34, 1.3, 0, 0.08, 2.66, 5.6);
@@ -344,8 +410,19 @@ function buildPlaces(o) {
     k.add('#5d3f2c', 2.08, 1.58, 1.18, 0.03, 0.36, 0.03);
     k.flush();
     k.mesh(sph, k.mat('#3d6c8e'), 2.08, 1.36, 1.18, 0.14, 0.14, 0.14);
-    k.add('#d8a98a', 0.3, 0.012, 0.5, 2.05, 0.02, 1.75);
-    k.add('#e6c2a8', 0.3, 0.016, 0.5, 1.75, 0.02, 1.45);
+    const rugTex = tex(512, 440, (g, w, h) => {
+      g.fillStyle = '#d9a98c'; g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#c38d72'; g.lineWidth = 18; g.strokeRect(14, 14, w - 28, h - 28);
+      g.strokeStyle = '#eed2bb'; g.lineWidth = 4; g.strokeRect(36, 36, w - 72, h - 72);
+      for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) {
+        const cx = 90 + i * 84, cy = 88 + j * 88;
+        g.fillStyle = (i + j) % 2 ? 'rgba(198,140,110,.55)' : 'rgba(240,214,190,.6)';
+        g.beginPath(); g.moveTo(cx, cy - 26); g.lineTo(cx + 26, cy); g.lineTo(cx, cy + 26); g.lineTo(cx - 26, cy); g.closePath(); g.fill();
+      }
+      const r = rng(5); for (let k = 0; k < 1400; k++) { g.fillStyle = r() < .5 ? 'rgba(255,255,255,.05)' : 'rgba(90,50,30,.05)'; g.fillRect(r() * w, r() * h, 2, 2); }
+    });
+    const rugMesh = k.mesh(plane, rugTex, 0.3, 0.014, 0.5, 2.05, 1.75, 1, -Math.PI / 2, 0, 0);
+    rugMesh.receiveShadow = true;
     k.add('#c98d78', 0.55, 0.09, 0.25, 0.46, 0.14, 0.46, 0, 0.2, 0);
     k.add('#d8b06a', -0.25, 0.09, 0.85, 0.44, 0.14, 0.44, 0, -0.15, 0);
     k.add('#6d5439', -0.6, 1.95, -2.795, 0.55, 0.72, 0.03);
@@ -361,6 +438,12 @@ function buildPlaces(o) {
       const x = -2.15 + i * 0.27;
       k.mesh(sph, fairyMat, x, 2.42 - Math.sin((i / 16) * Math.PI) * 0.16, -2.78, 0.022, 0.022, 0.022);
     }
+    // 吸顶灯
+    k.mesh(cyl, k.mat('#d9cdb8'), 0, 2.6, 0.2, 0.34, 0.06, 0.34);
+    const ceilingMat = new T.MeshBasicMaterial({ color: 0xfff3dc });
+    k.mesh(sph, ceilingMat, 0, 2.52, 0.2, 0.24, 0.12, 0.24);
+    k.flush();
+    const ceilingLight = new T.PointLight(0xffe8c8, 0, 7); ceilingLight.position.set(0, 2.35, 0.4); group.add(ceilingLight);
     const plantMat = k.mat('#5c8a54');
     k.mesh(cyl, k.mat('#b5664a'), 2.02, 0.2, -2.42, 0.17, 0.24, 0.17);
     for (const [dx, dy, dz, s] of [[0, 0.36, 0, 0.19], [0.12, 0.46, 0.04, 0.15], [-0.11, 0.47, -0.03, 0.14], [0.02, 0.58, 0.02, 0.11]])
@@ -369,7 +452,7 @@ function buildPlaces(o) {
     const lm = moodLights(group, [
       { h: [0xfff1dc, 0xa8927e, 1.0], d: [0xfff0d2, 1.25, [1.4, 3.4, 2.6]] },
       { h: [0xffd3a8, 0x8d7668, 0.78], d: [0xffa564, 1.65, [2.4, 2.2, 2.2]] },
-      { h: [0x36405e, 0x161622, 0.36], d: [0x4a5f96, 0.22, [1.6, 2.6, 2.2]] }
+      { h: [0x8b93b4, 0x3d3a48, 0.68], d: [0x7488c0, 0.32, [1.6, 2.6, 2.2]] }
     ]);
     const lamp = new T.PointLight(0xffd49a, 0, 4.5); lamp.position.set(-0.75, 1.12, -2.3); group.add(lamp);
     const fairyLight = new T.PointLight(0xffcf8e, 0, 5); fairyLight.position.set(0.1, 2.2, -2.2); group.add(fairyLight);
@@ -388,9 +471,11 @@ function buildPlaces(o) {
       light(i) {
         sky.draw(i); lm.set(i);
         shadeMat.color.set(['#f4e2c0', '#ffe0ac', '#ffe6b6'][i]);
-        lamp.intensity = [0.25, 0.5, 1.6][i];
+        lamp.intensity = [0.35, 0.6, 2.1][i];
         fairyMat.color.set(['#6b634f', '#8f7757', '#ffe7aa'][i]);
         fairyLight.intensity = [0, 0.2, 0.9][i];
+        ceilingMat.color.set(['#fff3dc', '#ffeccf', '#fff0d6'][i]);
+        ceilingLight.intensity = [0.35, 0.55, 1.3][i];
       },
       board: card.board, countdown: card.clock
     };
@@ -403,9 +488,27 @@ function buildPlaces(o) {
     const k = kit(group), sky = skyTex(), card = cardTex();
     const winMat = new T.MeshBasicMaterial({ map: sky.tex });
     const BOOKS = ['#8b3f35', '#2f5a70', '#b88a3a', '#476a4a', '#6f4f7a', '#b9ae98', '#2c3a44', '#9d5a3c', '#3f6a78', '#c9b06a'];
-    k.add('#5c4635', 0, -0.03, 0, 8.4, 0.06, 8.4);
-    k.add('#3f5a52', 0, 0.008, 0.2, 6.4, 0.02, 6.0);
-    k.add('#48665d', 0, 0.014, 0.2, 5.8, 0.02, 5.4);
+    const libWood = tex(512, 512, (g, w, h) => {
+      g.fillStyle = '#5b4534'; g.fillRect(0, 0, w, h);
+      const r = rng(21);
+      for (let row = 0; row < 14; row++) {
+        const y0 = row * h / 14, hh = h / 14;
+        g.fillStyle = ['#614a38', '#584232', '#67503c', '#5d4735'][row % 4]; g.fillRect(0, y0, w, hh);
+        for (let k = 0; k < 20; k++) { g.strokeStyle = r() < .5 ? 'rgba(255,220,170,.07)' : 'rgba(30,18,8,.22)'; g.lineWidth = .6 + r(); g.beginPath(); const yy = y0 + r() * hh; g.moveTo(0, yy); g.lineTo(w, yy + (r() - .5) * 2); g.stroke(); }
+        g.fillStyle = 'rgba(28,16,8,.6)'; g.fillRect(0, y0 + hh - 1.5, w, 1.5);
+      }
+    });
+    const libFloor = k.mesh(plane, libWood, 0, 0, 0, 8.4, 8.4, 1, -Math.PI / 2, 0, 0); libFloor.receiveShadow = true;
+    const libRug = tex(512, 512, (g, w, h) => {
+      g.fillStyle = '#3e5a53'; g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#c7b58c'; g.lineWidth = 14; g.strokeRect(18, 18, w - 36, h - 36);
+      g.strokeStyle = '#7f9a8e'; g.lineWidth = 4; g.strokeRect(40, 40, w - 80, h - 80);
+      for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) {
+        const cx = 70 + i * 62, cy = 70 + j * 62; g.strokeStyle = 'rgba(186,205,190,.35)'; g.lineWidth = 2;
+        g.beginPath(); g.arc(cx, cy, 12, 0, 6.283); g.stroke();
+      }
+    });
+    const libRugMesh = k.mesh(plane, libRug, 0, 0.01, 0.2, 6.4, 6.0, 1, -Math.PI / 2, 0, 0); libRugMesh.receiveShadow = true;
     k.add('#e6dccb', 0, 1.7, -4.05, 8.4, 3.4, 0.1);
     k.add('#e2d8c6', -4.05, 1.7, 0, 0.1, 3.4, 8.4);
     k.add('#e2d8c6', 4.05, 1.7, 0, 0.1, 3.4, 8.4);
@@ -496,7 +599,7 @@ function buildPlaces(o) {
     const lm = moodLights(group, [
       { h: [0xfff3df, 0xa2937f, 0.95], d: [0xfff0d4, 1.35, [-3, 3.6, 2.4]] },
       { h: [0xffd3a8, 0x8a7468, 0.72], d: [0xffa45e, 1.7, [-3.4, 2.6, 2.2]] },
-      { h: [0x2e3a5e, 0x131722, 0.34], d: [0x4b62a0, 0.28, [-3.2, 2.6, 2.2]] }
+      { h: [0x8a92b2, 0x3c3a48, 0.62], d: [0x7b90ca, 0.32, [-3.2, 2.6, 2.2]] }
     ]);
     const lamps = [];
     for (const x of [-0.9, 0.9]) { const p = new T.PointLight(0xffd98f, 0, 5.5); p.position.set(x, 1.02, -0.9); group.add(p); lamps.push(p); }
@@ -512,7 +615,7 @@ function buildPlaces(o) {
         sky.draw(i); lm.set(i);
         shadeMat.color.set(['#2f6a4c', '#2f6a4c', '#3f8a62'][i]);
         bulbMat.color.set(['#f3e2b0', '#f6e0a6', '#ffedb8'][i]);
-        lamps.forEach(p => p.intensity = [0.28, 0.5, 1.35][i]);
+        lamps.forEach(p => p.intensity = [0.5, 0.85, 2.2][i]);
       },
       board: card.board, countdown: card.clock
     };
@@ -525,8 +628,18 @@ function buildPlaces(o) {
     const group = new T.Group(); group.visible = false; world.add(group);
     const k = kit(group), sky = skyTex(), card = cardTex();
     const winMat = new T.MeshBasicMaterial({ map: sky.tex });
-    const floors = ['#8d6446', '#845d40', '#946b4b'];
-    for (let j = 0; j < 21; j++) k.add(floors[j % 3], 0, -0.03, -3.3 + j * 0.3, 6.3, 0.06, 0.296);
+    const cafeFloor = tex(512, 512, (g, w, h) => {
+      g.fillStyle = '#8c6446'; g.fillRect(0, 0, w, h);
+      const r = rng(33);
+      for (let row = 0; row < 16; row++) {
+        const y0 = row * h / 16, hh = h / 16, off = (row % 2) * w * .25;
+        g.fillStyle = ['#93694a', '#865e41', '#9a6f4e', '#805a3e'][row % 4]; g.fillRect(0, y0, w, hh);
+        g.fillStyle = 'rgba(50,28,12,.55)'; g.fillRect(0, y0 + hh - 1.6, w, 1.6);
+        g.fillRect(off, y0, 2, hh); g.fillRect((off + w * .5) % w, y0, 2, hh);
+        for (let k = 0; k < 16; k++) { g.strokeStyle = r() < .5 ? 'rgba(255,220,170,.08)' : 'rgba(40,22,8,.15)'; g.lineWidth = .6 + r(); g.beginPath(); g.moveTo(0, y0 + r() * hh); g.lineTo(w, y0 + r() * hh); g.stroke(); }
+      }
+    });
+    const cafeF = k.mesh(plane, cafeFloor, 0, 0, 0, 6.3, 6.3, 1, -Math.PI / 2, 0, 0); cafeF.receiveShadow = true;
     k.add('#e3cfb4', 0, 1.95, -3.54, 6.3, 1.75, 0.08);
     k.add('#33514a', 0, 0.52, -3.5, 6.3, 1.05, 0.1);
     k.add('#e0ccb1', -3.04, 1.4, 0, 0.08, 2.8, 6.3);
@@ -617,7 +730,7 @@ function buildPlaces(o) {
     const lm = moodLights(group, [
       { h: [0xfff1dd, 0x9b8a7a, 0.95], d: [0xffefd0, 1.3, [-3.2, 3.4, 2.4]] },
       { h: [0xffd2a4, 0x8d7464, 0.72], d: [0xffa25c, 1.7, [-3.4, 2.4, 2.2]] },
-      { h: [0x2c3450, 0x14141c, 0.36], d: [0x3d4f86, 0.25, [-3.0, 2.6, 2.2]] }
+      { h: [0x8a8fac, 0x3c3744, 0.64], d: [0x7688c0, 0.30, [-3.0, 2.6, 2.2]] }
     ]);
     const lamps = pendants.map(([x, z]) => { const p = new T.PointLight(0xffcf8e, 0, 5.5); p.position.set(x, 1.82, z); group.add(p); return p; });
 
@@ -631,7 +744,7 @@ function buildPlaces(o) {
       light(i) {
         sky.draw(i); lm.set(i);
         bulbMat.color.set(['#f7e3b4', '#ffd995', '#ffdf9e'][i]);
-        lamps.forEach(p => p.intensity = [0.35, 0.6, 1.5][i]);
+        lamps.forEach(p => p.intensity = [0.6, 0.9, 2.3][i]);
       },
       board: card.board, countdown: card.clock
     };

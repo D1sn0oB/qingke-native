@@ -62,7 +62,7 @@ function place(key){
  if(inClass)scribe.clock(lastCountdown);else places[key].countdown(lastCountdown<0?-1:lastCountdown);
  render();
 }
-return {move,place,shade(on){shadeOn=!!on;try{places.plane.setShade(shadeOn)}catch{}render()},countdown(sec){
+const api = {move, place, shade(on){shadeOn=!!on;try{places.plane.setShade(shadeOn)}catch{}render()},countdown(sec){
  if(activePlace==='classroom'){if(sec===lastCountdown)return;lastCountdown=sec;scribe.clock(sec);render()}
  else{lastCountdown=sec;places[activePlace].countdown(sec);render()}
 },board(name,min,msg){
@@ -76,5 +76,7 @@ return {move,place,shade(on){shadeOn=!!on;try{places.plane.setShade(shadeOn)}cat
   sky.intensity=[1.55,1.14,.99][i];light.intensity=[2.3,2.8,.67][i];light.color.set([0xffedcf,0xffba73,0xadc8ff][i]);sky.color.set([0xfff9ee,0xffe5c9,0xb3c7e8][i]);
  }else places[activePlace].light(i);
  render();
-}}}
-window.qkSetRain=on=>{window.qkRain=!!on;if(rainTimer){clearInterval(rainTimer);rainTimer=0}if(window.qkRain&&window.__qkRoom){rainTimer=setInterval(()=>{try{window.__qkRoom.light(curLight)}catch{}},320);try{window.__qkRoom.light(curLight)}catch{}}};
+}};
+window.qkSetRain=on=>{window.qkRain=!!on;if(rainTimer){clearInterval(rainTimer);rainTimer=0}if(window.qkRain){rainTimer=setInterval(()=>{try{api.light(curLight)}catch{}},320);try{api.light(curLight)}catch{}}};
+return api;
+}

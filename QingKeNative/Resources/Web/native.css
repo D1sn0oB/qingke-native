@@ -176,3 +176,6 @@ body.native dialog .planeMap { grid-template-columns: repeat(4, minmax(0, 1fr));
 body.native dialog .planeMap button { padding: 9px 2px; border-radius: 15px; font-size: 13px; }
 body.native dialog .planeMap button.aisleR { margin-right: 18px; }
 body.native dialog .planeMap button.aisleL { margin-left: 18px; }
+
+/* 原生模式下减弱 glass.css 的暗角遮罩，避免夜晚场所的墙面被压成“黑洞” */
+body.native #shade { opacity: .34; }
