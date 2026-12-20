@@ -15,6 +15,9 @@ final class AppModel: NSObject, ObservableObject, WKScriptMessageHandler, WKScri
         var seatName = "B05"
         var remainingSec = 45 * 60
         var scene = 0
+        var place = "classroom"
+        var placeName = "教室"
+        var tutorName = ""
         var date = ""
         var dialogOpen = false
         var dialogClass = ""
@@ -124,6 +127,9 @@ final class AppModel: NSObject, ObservableObject, WKScriptMessageHandler, WKScri
         if let v = dict["seatName"] as? String { s.seatName = v }
         if let v = dict["remainingSec"] as? Int { s.remainingSec = v }
         if let v = dict["scene"] as? Int { s.scene = v }
+        if let v = dict["place"] as? String { s.place = v }
+        if let v = dict["placeName"] as? String { s.placeName = v }
+        if let v = dict["tutorName"] as? String { s.tutorName = v }
         if let v = dict["date"] as? String { s.date = v }
         if let v = dict["dialogOpen"] as? Bool { s.dialogOpen = v }
         if let v = dict["dialogClass"] as? String { s.dialogClass = v }
@@ -136,7 +142,8 @@ final class AppModel: NSObject, ObservableObject, WKScriptMessageHandler, WKScri
         a.name == b.name && a.minutes == b.minutes && a.running == b.running &&
         a.paused == b.paused && a.lock == b.lock && a.seat == b.seat &&
         a.seatName == b.seatName && a.remainingSec == b.remainingSec &&
-        a.scene == b.scene && a.date == b.date && a.dialogOpen == b.dialogOpen &&
+        a.scene == b.scene && a.place == b.place && a.placeName == b.placeName &&
+        a.tutorName == b.tutorName && a.date == b.date && a.dialogOpen == b.dialogOpen &&
         a.dialogClass == b.dialogClass
     }
 

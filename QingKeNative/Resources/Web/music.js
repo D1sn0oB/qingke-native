@@ -292,6 +292,7 @@ const tap=document.createElement('button');
 tap.type='button';tap.id='aq-resume';tap.className='glass';tap.textContent='轻点恢复声音';
 tap.onclick=()=>{if(selected())unlock()};
 function sync(){
+ window.qkSetRain?.(wanted[1]===0);
  track=wanted[0]>=0?wanted[0]:wanted[1]>=0?songs.length+wanted[1]:-1;
  if(track<0){clearInterval(timer);timer=null;needsTap=false}
  else if(timer==null)timer=setInterval(pulse,350);

@@ -14,6 +14,9 @@ window.qkNative = {
       seatName: seatName(s.seat),
       remainingSec,
       scene: s.light,
+      place: s.place || 'classroom',
+      placeName: (typeof PLACES !== 'undefined' && PLACES[s.place]) ? PLACES[s.place].name : '教室',
+      tutorName: (typeof PLACES !== 'undefined' && PLACES[s.place]) ? PLACES[s.place].tutor : '',
       date: document.getElementById('date')?.textContent || '',
       dialogOpen: !!dialog?.open,
       dialogClass: dialog?.open ? dialog.className : null
@@ -24,7 +27,7 @@ window.qkNative = {
       switch (cmd) {
         case 'start': begin(); break;
         case 'pause': pauseClass(); break;
-        case 'resume': if (s.run?.left) { delete s.run.left; save(); render(); } break;
+        case 'resume': resumeClass(); break;
         case 'end': askEnd(); break;
         case 'time': setTime(data.value); break;
         case 'custom': plan(); break;

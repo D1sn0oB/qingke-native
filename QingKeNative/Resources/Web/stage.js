@@ -21,10 +21,18 @@ for(let n=0;n<20;n++){
 }
 for(let [m,arr] of groups){let batch=new T.InstancedMesh(cube,m,arr.length);arr.forEach((a,i)=>batch.setMatrixAt(i,a));batch.castShadow=true;batch.receiveShadow=true;world.add(batch)}
 const volume=airLight(T,world);let sky=new T.HemisphereLight(0xfff9ee,0xdce6ee,1.72);world.add(sky);let light=new T.DirectionalLight(0xffe4bc,2.2);light.position.set(-8,4,6);light.target.position.set(0,0,4);world.add(light,light.target);light.castShadow=true;Object.assign(light.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:.2,far:25});light.shadow.mapSize.set(1536,1536);light.shadow.normalBias=.014;light.shadow.bias=-.00025;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.shadowMap.autoUpdate=false;r.shadowMap.needsUpdate=true;
-let lastCountdown=-1, boardKey, busy=false, moving=0,rot=0,tilt=0,start=null,now=[0,2.45,9.8,0,-.19];
+const baseChildren=world.children.slice();
+const places=buildPlaces({T,world});
+const classroomCam=[0,2.45,9.35,0,-.19];
+let activePlace='classroom', lastBoard=null;
+let lastCountdown=-1, boardKey, busy=false, moving=0,rot=0,tilt=0,start=null,now=[0,2.45,9.35,0,-.19];
+let curLight=0, rainTimer=0, curSeat=null, planeAnim=0, shadeOn=false;
 function render(){eye.position.set(...now.slice(0,3));eye.rotation.set(now[4]+tilt,now[3]+rot,0,'YXZ');r.render(world,eye);window.prismFrame?.();}
 function resize(){r.setPixelRatio(Math.min(1.5,devicePixelRatio));r.setSize(innerWidth,innerHeight,false);eye.aspect=innerWidth/innerHeight;eye.updateProjectionMatrix();render()}resize();addEventListener('resize',resize);
-function move(n,duration=1400){start=null;busy=true;let [x,z]=coords(n??0),goal=n==null?[0,2.45,9.8,0,-.19]:[x,1.23,z+.59,Math.atan2(x,z+2)*.46,-.286];let from=now.slice(),time=performance.now();from[3]=goal[3]+Math.atan2(Math.sin(from[3]+rot-goal[3]),Math.cos(from[3]+rot-goal[3]));from[4]+=tilt;rot=tilt=0;cancelAnimationFrame(moving);function frame(t){let f=duration?Math.max(0,Math.min(1,(t-time)/duration)):1,k=f*f*(3-2*f);now=goal.map((v,i)=>from[i]+(v-from[i])*k);now[1]+=.54*Math.sin(f*Math.PI);render();if(f<1)moving=requestAnimationFrame(frame);else busy=false}frame(time)}
+function move(n,duration=1400){start=null;busy=true;let goal;curSeat=n;
+ if(activePlace==='classroom'){if(n==null)goal=classroomCam.slice();else{let [x,z]=coords(n);goal=[x,1.23,z+.59,Math.atan2(x,z+2)*.46,-.286]}}
+ else{const p=places[activePlace];p.setSeat?.(n);goal=(n!=null&&p.seatCam?p.seatCam(n):p.camera).slice()}
+ rot=0;tilt=0;let from=now.slice(),time=performance.now();from[3]=goal[3]+Math.atan2(Math.sin(from[3]+rot-goal[3]),Math.cos(from[3]+rot-goal[3]));from[4]+=tilt;rot=tilt=0;cancelAnimationFrame(moving);function frame(t){let f=duration?Math.max(0,Math.min(1,(t-time)/duration)):1,k=f*f*(3-2*f);now=goal.map((v,i)=>from[i]+(v-from[i])*k);now[1]+=.54*Math.sin(f*Math.PI);render();if(f<1)moving=requestAnimationFrame(frame);else busy=false}frame(time)}
 let dirty=false;
 function queueFrame(){if(dirty)return;dirty=true;requestAnimationFrame(()=>{dirty=false;render()})}
 stage.onpointerdown=e=>{
@@ -37,6 +45,36 @@ stage.onpointermove=e=>{if(!start||e.pointerId!==start.id||busy)return;
 };
 function drop(e){if(!e||!start||start.id===e.pointerId)start=null}
 for(let evt of ['lostpointercapture','pointercancel','pointerup'])stage.addEventListener(evt,drop);addEventListener('blur',()=>drop());document.addEventListener('visibilitychange',()=>drop());
-return {move,countdown(sec){if(sec===lastCountdown)return;lastCountdown=sec;scribe.clock(sec);render()},board(name,min,msg){let key=JSON.stringify([name,min,msg]);if(key!==boardKey){boardKey=key;scribe(name,min,msg);scribe.clock(lastCountdown);render()}},light(i){
- mood(i);volume(i);const slope=[[.49,-.18],[.28,.27],[.38,-.29]][i];light.position.set(-8,8*slope[0],4+8*slope[1]);r.shadowMap.needsUpdate=true;
- sky.intensity=[1.55,1.14,.99][i];light.intensity=[2.3,2.8,.67][i];light.color.set([0xffedcf,0xffba73,0xadc8ff][i]);sky.color.set([0xfff9ee,0xffe5c9,0xb3c7e8][i]);render()}}}
+function animTick(){planeAnim=0;if(activePlace!=='plane')return;places.plane.animate?.(performance.now()/1000);render();planeAnim=requestAnimationFrame(animTick)}
+function place(key){
+ if(!PLACES[key])key='classroom';
+ if(key===activePlace){render();return}
+ activePlace=key;
+ if(planeAnim){cancelAnimationFrame(planeAnim);planeAnim=0}
+ const inClass=key==='classroom';
+ for(const o of baseChildren)o.visible=inClass;
+ for(const k in places)places[k].group.visible=(k===key);
+ boardKey=null;lastCountdown=-1;cancelAnimationFrame(moving);busy=false;start=null;rot=0;tilt=0;
+ if(!inClass){places[key].setSeat?.(curSeat);places[key].plane&&0}
+ now=(inClass?classroomCam:places[key].camera).slice();
+ if(key==='plane'){places.plane.setShade(shadeOn);planeAnim=requestAnimationFrame(animTick)}
+ if(lastBoard){ if(inClass)scribe(...lastBoard);else places[key].board(...lastBoard); }
+ if(inClass)scribe.clock(lastCountdown);else places[key].countdown(lastCountdown<0?-1:lastCountdown);
+ render();
+}
+return {move,place,shade(on){shadeOn=!!on;try{places.plane.setShade(shadeOn)}catch{}render()},countdown(sec){
+ if(activePlace==='classroom'){if(sec===lastCountdown)return;lastCountdown=sec;scribe.clock(sec);render()}
+ else{lastCountdown=sec;places[activePlace].countdown(sec);render()}
+},board(name,min,msg){
+ lastBoard=[name,min,msg];
+ if(activePlace==='classroom'){let key=JSON.stringify([name,min,msg]);if(key!==boardKey){boardKey=key;scribe(name,min,msg);scribe.clock(lastCountdown);render()}}
+ else{places[activePlace].board(name,min,msg);render()}
+},light(i){
+ curLight=i;
+ if(activePlace==='classroom'){
+  mood(i);volume(i);const slope=[[.49,-.18],[.28,.27],[.38,-.29]][i];light.position.set(-8,8*slope[0],4+8*slope[1]);r.shadowMap.needsUpdate=true;
+  sky.intensity=[1.55,1.14,.99][i];light.intensity=[2.3,2.8,.67][i];light.color.set([0xffedcf,0xffba73,0xadc8ff][i]);sky.color.set([0xfff9ee,0xffe5c9,0xb3c7e8][i]);
+ }else places[activePlace].light(i);
+ render();
+}}}
+window.qkSetRain=on=>{window.qkRain=!!on;if(rainTimer){clearInterval(rainTimer);rainTimer=0}if(window.qkRain&&window.__qkRoom){rainTimer=setInterval(()=>{try{window.__qkRoom.light(curLight)}catch{}},320);try{window.__qkRoom.light(curLight)}catch{}}};

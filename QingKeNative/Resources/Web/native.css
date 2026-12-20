@@ -153,3 +153,26 @@ body.native dialog.glass.setup[open] {
 }
 body.native dialog.glass[open] { animation: nativeSheetIn .22s cubic-bezier(.2,.9,.3,1) both; }
 body.native dialog.glass[open]::backdrop { animation: nativeBackdropIn .2s ease-out both; }
+
+/* 学习场所选择卡片 */
+body.native dialog .envHead { display: flex; align-items: baseline; gap: 10px; margin: 4px 4px 8px; }
+body.native dialog .envHead b { font-size: 16px; }
+body.native dialog .envHead small { font-size: 12.5px; }
+body.native dialog .places { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
+body.native dialog .place { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 4px 10px !important; border-radius: 20px !important; white-space: normal; }
+body.native dialog .place svg { width: 24px; height: 24px; stroke-width: 1.7; }
+body.native dialog .place span { font-size: 14px; font-weight: 600; }
+body.native dialog .place small { font-size: 11px; text-align: center; line-height: 1.25; }
+body.native dialog .place.primary small { color: rgba(255, 255, 255, .86); }
+body.native dialog .envNote { margin: 2px 4px 12px; padding: 8px 12px; border-radius: 14px; font-size: 13px; background: rgba(255, 255, 255, .42); box-shadow: inset 0 1px 1px rgba(255, 255, 255, .6); }
+@media (max-width: 520px) {
+  body.native dialog .places { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* 飞机座位表：4 列，B|C 之间留过道 */
+body.native dialog .seatHead { display: flex; justify-content: space-between; align-items: baseline; margin: 0 4px 10px; }
+body.native dialog .seatHead span { font-weight: 700; font-size: 15px; }
+body.native dialog .planeMap { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 10px; }
+body.native dialog .planeMap button { padding: 9px 2px; border-radius: 15px; font-size: 13px; }
+body.native dialog .planeMap button.aisleR { margin-right: 18px; }
+body.native dialog .planeMap button.aisleL { margin-left: 18px; }

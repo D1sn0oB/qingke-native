@@ -181,7 +181,9 @@ private struct PreClassControls: View {
                 .padding(.vertical, 8)
                 .glassEffect(Glass.regular, in: Capsule())
 
-            Text("\(model.state.date) · 第 \(model.state.seat) 座")
+            Text(model.state.place == "classroom"
+                 ? "\(model.state.date) · 第 \(model.state.seat) 座"
+                 : "\(model.state.date) · \(model.state.placeName)")
                 .font(.footnote)
                 .foregroundStyle(.white.opacity(0.75))
                 .padding(.top, 2)
