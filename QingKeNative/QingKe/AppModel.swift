@@ -108,6 +108,12 @@ final class AppModel: NSObject, ObservableObject, WKScriptMessageHandler, WKScri
               let data = raw.data(using: .utf8),
               let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
 
+        // 网页里的任意触摸（含拖动、弹窗滚动）都会发来 touch 信号，用于重置 5 秒自动收起计时
+        if dict["touch"] != nil {
+            touch()
+            return
+        }
+
         var s = state
         if let v = dict["name"] as? String { s.name = v }
         if let v = dict["minutes"] as? Int { s.minutes = v }

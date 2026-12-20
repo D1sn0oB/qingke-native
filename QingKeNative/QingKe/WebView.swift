@@ -1,6 +1,5 @@
 import SwiftUI
 import WebKit
-import UIKit
 
 struct ClassroomWebView: UIViewRepresentable {
     let model: AppModel
@@ -23,11 +22,6 @@ struct ClassroomWebView: UIViewRepresentable {
         web.isOpaque = true
         web.backgroundColor = UIColor(red: 0.11, green: 0.14, blue: 0.15, alpha: 1)
         web.scrollView.backgroundColor = web.backgroundColor
-
-        // 观察 WebView 上的触摸，用于课中 5 秒自动收起；不拦截网页本身的手势
-        let watcher = TouchWatcher { [weak model] in model?.touch() }
-        watcher.delegate = context.coordinator
-        web.addGestureRecognizer(watcher)
 
         context.coordinator.model = model
         context.coordinator.web = web
@@ -69,27 +63,7 @@ struct ClassroomWebView: UIViewRepresentable {
             webView.reload()
         }
 
-        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
-            true
-        }
     }
 }
 
 
-/// 只用来“旁听”触摸，自己不识别任何手势，所以不会影响 WKWebView 的点击/拖动。
-final class TouchWatcher: UIGestureRecognizer {
-    private let notify: () -> Void
-    init(notify: @escaping () -> Void) {
-        self.notify = notify
-        super.init(target: nil, action: nil)
-        cancelsTouchesInView = false
-        delaysTouchesBegan = false
-        delaysTouchesEnded = false
-    }
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
-        notify()
-    }
-    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
-        notify()
-    }
-}

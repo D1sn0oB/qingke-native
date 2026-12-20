@@ -48,6 +48,15 @@ if (location.search.match(/native=1/) || window.webkit?.messageHandlers?.qk) {
   document.body.classList.add('native');
 }
 
+// 触摸屏幕（点击、拖动、滚动弹窗）时通知原生层重置 5 秒自动收起计时
+let lastTouchSent = 0;
+function touchNotify() {
+  const now = Date.now();
+  if (now - lastTouchSent < 120) return;
+  lastTouchSent = now;
+  try { window.webkit?.messageHandlers?.qk?.postMessage(JSON.stringify({ touch: now })); } catch (e) {}
+}
+
 function nativeNotify(extra) {
   try {
     const msg = window.qkNative.state();
@@ -55,6 +64,12 @@ function nativeNotify(extra) {
     window.webkit?.messageHandlers?.qk?.postMessage(JSON.stringify(msg));
   } catch (e) {}
 }
+
+document.addEventListener('pointerdown', touchNotify, true);
+document.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') touchNotify(); }, true);
+document.addEventListener('touchmove', touchNotify, { capture: true, passive: true });
+document.addEventListener('scroll', touchNotify, true);
+addEventListener('keydown', touchNotify, true);
 
 // 课程状态、计时和弹窗变化都会推到原生层
 const _render = render;
