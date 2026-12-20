@@ -294,22 +294,41 @@ final class AppModel: NSObject, ObservableObject, WKScriptMessageHandler, WKScri
     }
 
     private func writeKeychain(_ endpoint: String, _ value: String) -> Bool {
+        let match: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrAccount as String: endpoint,
+            kSecAttrService as String: "com.qingke.study.tutor",
+        ]
+        SecItemDelete(match as CFDictionary)
         var query = keychainQuery(endpoint)
-        SecItemDelete(query as CFDictionary)
         query[kSecValueData as String] = value.data(using: .utf8)
         return SecItemAdd(query as CFDictionary, nil) == errSecSuccess
     }
 
     private func readKeychain(_ endpoint: String) -> String? {
-        let query = keychainQuery(endpoint)
+        // 查询时不能带 kSecAttrAccessible，并且必须声明 kSecReturnData 才会返回数据
+        var query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrAccount as String: endpoint,
+            kSecAttrService as String: "com.qingke.study.tutor",
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+        ]
         var item: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
+        let status = SecItemCopyMatching(query as CFDictionary, &item)
+        guard status == errSecSuccess,
               let data = item as? Data,
               let value = String(data: data, encoding: .utf8) else { return nil }
         return value
     }
 
     private func deleteKeychain(_ endpoint: String) -> Bool {
-        return SecItemDelete(keychainQuery(endpoint) as CFDictionary) == errSecSuccess
+        let match: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrAccount as String: endpoint,
+            kSecAttrService as String: "com.qingke.study.tutor",
+        ]
+        let status = SecItemDelete(match as CFDictionary)
+        return status == errSecSuccess || status == errSecItemNotFound
     }
 }
