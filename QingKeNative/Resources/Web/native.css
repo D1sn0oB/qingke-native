@@ -2,10 +2,33 @@
 body.native header,
 body.native section,
 body.native nav,
-body.native #prep,
+body.native #prep { display: none !important; }
+
+/* 顶部“下课了”通知、座位提示和 toast 在原生模式下继续显示，用与弹窗一致的磨砂玻璃 */
+body.native #notice {
+  z-index: 40;
+  border: 1px solid rgba(255, 255, 255, .55);
+  background: linear-gradient(150deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .10) 55%, rgba(220, 238, 252, .22)), rgba(24, 42, 58, .46);
+  -webkit-backdrop-filter: blur(26px) saturate(160%);
+  backdrop-filter: blur(26px) saturate(160%);
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, .85), inset 0 -1px 1px rgba(255, 255, 255, .35), 0 10px 34px rgba(4, 20, 36, .35);
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(7, 17, 29, .55);
+}
+body.native #notice svg { background: rgba(255, 255, 255, .22); color: #d9fff0; box-shadow: inset 0 1px 1px rgba(255, 255, 255, .7), 0 2px 6px rgba(0, 20, 30, .25); }
+body.native #notice small { color: rgba(255, 255, 255, .9); }
 body.native #cue,
-body.native #notice,
-body.native output { display: none !important; }
+body.native body > output:not(:empty),
+body.native output:not(:empty) {
+  z-index: 41;
+  border: 1px solid rgba(255, 255, 255, .5);
+  background: linear-gradient(150deg, rgba(255, 255, 255, .30), rgba(255, 255, 255, .08) 55%, rgba(220, 238, 252, .18)), rgba(24, 42, 58, .50);
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  backdrop-filter: blur(22px) saturate(155%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .8), 0 8px 24px rgba(4, 20, 36, .3);
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(7, 17, 29, .55);
+}
 body.native #stage { filter: none; }
 body.native dialog { z-index: 10; }
 
